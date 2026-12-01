@@ -10,4 +10,4 @@ export const normalize=(s:string)=>s.normalize('NFD').replace(/[\u0300-\u036f]/g
 export function loadReference(){try{const raw=localStorage.getItem(key);return raw?validate(JSON.parse(raw)):null}catch{return null}}
 export function storeReference(r:Reference){localStorage.setItem(key,JSON.stringify(validate(r)))}
 const rank={check:1,change:2,remove:3};
-export function evaluate(rules:Rule[],hasConsistency:boolean){return items.map(([id,label])=>{const reasons=rules.flatMap(r=>r.items[id]?[{...r.items[id]!,code:r.code,pages:r.pages}]:[]);const status=hasConsistency?reasons.reduce<Status|'unlisted'>((s,r)=>rank[r.status]>(s==='unlisted'?0:rank[s])?r.status:s,'unlisted'):'check';return {id,label,status,reasons}})}
+export function evaluate(rules:Rule[],hasConsistency:boolean){return items.map(([id,label])=>{const reasons=rules.flatMap(r=>r.items[id]?[{...r.items[id]!,code:r.code,pages:r.pages}]:[]);const status=reasons.reduce<Status|'unlisted'>((s,r)=>rank[r.status]>(s==='unlisted'?0:rank[s])?r.status:s,hasConsistency?'unlisted':'check');return {id,label,status,reasons}})}
