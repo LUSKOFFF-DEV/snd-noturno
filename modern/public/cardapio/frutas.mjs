@@ -1,4 +1,4 @@
-import {analyze, createCycle, days, mealNames, menuRows, normal, optionsByWeek, replaceWeek, sameDayMatches} from './frutas-analise.mjs?v=2';
+import {analyze, createCycle, days, mealNames, menuRows, normal, optionsByWeek, replaceWeek, sameDayMatches} from './frutas-analise.mjs?v=3';
 import {fruitCycleToOds} from './ods-daher.mjs?v=frutas-2';
 
 const $ = selector => document.querySelector(selector);

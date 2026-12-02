@@ -1,4 +1,4 @@
-import {fruitPlans} from './frutas-catalogo.mjs?v=2';
+import {fruitPlans} from './frutas-catalogo.mjs?v=3';
 
 export const days = ['Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado', 'Domingo'];
 export const mealNames = ['Fruta do café da manhã', 'Sobremesa do jantar', 'Opções de fruta · almoço/colação'];
