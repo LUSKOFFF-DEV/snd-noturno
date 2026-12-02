@@ -79,3 +79,85 @@ export async function verifyMenuPrint(browser) {
     await page.close();
   }
 }
+
+
+export async function verifyFruitPrint(browser) {
+  const root = 'http://127.0.0.1:4173';
+  const page = await browser.newPage({viewport: {width: 390, height: 844}});
+  try {
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.goto(root);
+    await page.waitForFunction(() => navigator.serviceWorker.controller);
+    await page.goto(root + '/cardapio/');
+    await page.getByRole('link', {name: 'Frutas', exact: true}).click();
+    await page.getByRole('heading', {name: 'Cardápio de Frutas', exact: true}).waitFor();
+    await page.locator('#fruit-menu table').first().waitFor();
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+    assert.equal(await page.locator('#fruit-menu table thead th').first().textContent(), 'Dieta');
+
+    await page.locator('[data-mode="analysis"]').click();
+    await page.getByRole('heading', {name: 'Incidência por fruta'}).waitFor();
+    assert.equal(await page.locator('#analysis-diet').inputValue(), '7 - Normal');
+    assert(await page.locator('.fruit-chart meter').count() > 4);
+    await page.locator('#analysis-diet').selectOption('7C');
+    await page.getByText('Preparo a conferir.', {exact: true}).waitFor();
+
+    await page.locator('[data-mode="menu"]').click();
+    await page.locator('[data-week="1"]').click();
+    await page.locator('#source').selectOption('Segunda semana');
+    await page.locator('#menu-meal').selectOption('0');
+    await page.locator('#menu-diet').selectOption('DM/CG');
+    assert.equal(await page.locator('#fruit-menu tbody td').count(), 7);
+    assert.equal(await page.locator('#fruit-menu tbody td').nth(2).textContent(), 'Uva Rubi');
+    await page.reload();
+    await page.locator('[data-week="1"]').click();
+    assert.equal(await page.locator('#source').inputValue(), 'Segunda semana');
+    await page.locator('#generate').click();
+    assert.notEqual(await page.locator('#source').inputValue(), 'Segunda semana');
+
+    const downloadPromise = page.waitForEvent('download');
+    await page.getByRole('button', {name: 'Baixar planilha ODS'}).click();
+    const download = await downloadPromise;
+    assert.equal(download.suggestedFilename(), 'Cardapio_Frutas_SND.ods');
+    const {readFile} = await import('node:fs/promises');
+    const ods = await readFile(await download.path());
+    assert.equal(ods.readUInt32LE(0), 0x04034b50);
+    assert.match(ods.toString('utf8'), /application\/vnd.oasis.opendocument.spreadsheet/);
+    assert.equal((ods.toString('utf8').match(/<table:table table:name="Semana [1-4]"/g) ?? []).length, 4);
+
+    await page.locator('[data-week="0"]').click();
+    await page.locator('#source').selectOption('Primeira semana');
+    await page.locator('[data-week="2"]').click();
+    await page.locator('#source').selectOption('Terceira semana');
+    await page.locator('[data-week="3"]').click();
+    await page.locator('#source').selectOption('CARPÁDIO 4° SEMANA(1)');
+    for (const period of ['all', 'week']) {
+      await page.locator('#print-period').selectOption(period);
+      await page.emulateMedia({media: 'print'});
+      const layout = await page.locator('#fruit-print').evaluate(el => ({
+        pages: el.querySelectorAll('.fruit-print-page').length,
+        clipped: Array.from(el.querySelectorAll('th, td')).filter(cell => cell.scrollWidth > cell.clientWidth + 1)
+          .map(cell => cell.textContent),
+        centered: [...el.querySelectorAll('.fruit-section-title')].every(node => getComputedStyle(node).textAlign === 'center')
+      }));
+      assert(layout.centered);
+      assert.deepEqual(layout.clipped, []);
+      assert(period === 'all' ? layout.pages >= 9 : layout.pages === 3);
+      const pdf = await page.pdf({preferCSSPageSize: true, printBackground: false});
+      const pages = (pdf.toString('latin1').match(/\/Type\s*\/Page\b/g) ?? []).length;
+      assert.equal(pages, layout.pages, 'Paginação do PDF de frutas');
+      await page.emulateMedia({media: 'screen'});
+    }
+
+    await page.context().setOffline(true);
+    await page.reload();
+    await page.locator('#fruit-menu table').first().waitFor();
+    assert.equal(await page.getByRole('heading', {name: 'Cardápio de Frutas', exact: true}).count(), 1);
+    await page.context().setOffline(false);
+    assert.deepEqual(errors, []);
+    console.log('Frutas: filtros, rotação, persistência, ODS, impressão e acesso offline validados.');
+  } finally {
+    await page.close();
+  }
+}

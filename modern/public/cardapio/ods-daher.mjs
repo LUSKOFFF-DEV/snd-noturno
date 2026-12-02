@@ -150,10 +150,11 @@ function zipStored(entries) {
   return new Blob([...local, ...central, end.buffer], {type: mime});
 }
 
-export function menuToOds(menu) {
+function workbookToOds(sheets, sheetStyles = "") {
   const content = `${xmlStart}<office:document-content ${namespaces} office:version="1.2">
     <office:automatic-styles>
       ${styles}
+      ${sheetStyles}
       <style:style style:name="AutoRow" style:family="table-row">
         <style:table-row-properties style:use-optimal-row-height="true"/>
       </style:style>
@@ -171,8 +172,34 @@ export function menuToOds(menu) {
       </style:style>
     </office:automatic-styles>
     <office:body><office:spreadsheet>
-      ${[0, 1, 2, 3].map(week => sheet(menu, week)).join('')}
+      ${sheets.join('')}
     </office:spreadsheet></office:body>
   </office:document-content>`;
   return zipStored([['mimetype', mime], ['content.xml', content], ['styles.xml', printStyles], ['META-INF/manifest.xml', manifest]]);
+}
+
+export function menuToOds(menu) {
+  return workbookToOds([0, 1, 2, 3].map(week => sheet(menu, week)));
+}
+
+export function fruitCycleToOds(weeks, weekdays) {
+  const fruitCell = (value, style) => `<table:table-cell table:style-name="${style}" office:value-type="string">
+    ${value.split('\n').map(line => `<text:p>${escapeXml(line)}</text:p>`).join('')}</table:table-cell>`;
+  const sheets = weeks.map(({week, source, sections}) => {
+    const title = `CARDÁPIO DE FRUTAS – ${week}ª semana`;
+    const rows = sections.map(({title: sectionTitle, rows: offers, notes}, index) =>
+      row(mergedCell(title, 'Title', 8), index ? 'TurnBreak' : 'AutoRow') +
+      row(mergedCell(sectionTitle.toLocaleUpperCase('pt-BR'), 'Section', 8)) +
+      row(fruitCell(sectionTitle.startsWith('Opções') ? 'OPÇÃO' : 'DIETA', 'Header') +
+        weekdays.map(day => fruitCell(day.toLocaleUpperCase('pt-BR'), 'Header')).join('')) +
+      offers.map(([diet, values, review]) => row(fruitCell(diet, 'Label') +
+        values.map(value => fruitCell(value || (review ? 'Conferir' : 'Sem registro'), 'FruitText')).join(''))).join('') +
+      [...notes, ...offers.filter(offer => offer[2]).map(([diet, , review]) => diet + '. ' + review),
+        `Modelo da planilha: ${source}.`].map(note => row(mergedCell(note, 'SauceText', 8))).join('')
+    ).join('');
+    return `<table:table table:name="Semana ${week}" table:style-name="Week">
+      <table:table-column table:style-name="SectionCol"/>
+      <table:table-column table:style-name="DayCol" table:number-columns-repeated="7"/>${rows}</table:table>`;
+  });
+  return workbookToOds(sheets, cellStyle('FruitText', '#ffffff', '#232328', 'normal', 8.5, '', undefined, 'start'));
 }

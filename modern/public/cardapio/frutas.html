@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="description" content="Planejamento de frutas por semana, refeição e dieta do Serviço de Nutrição e Dietética.">
+  <link rel="stylesheet" href="styles-daher.css?v=molhos-1">
+  <link rel="stylesheet" href="frutas.css?v=1">
+  <title>Cardápio de Frutas • SND</title>
+</head>
+<body>
+  <header class="topbar">
+    <div class="shell topbar-inner">
+      <div class="brand"><span class="brand-icon" aria-hidden="true"><i class="icon book"></i></span><span>Serviço de Nutrição e Dietética</span></div>
+      <nav class="fruit-nav" aria-label="Seções do gerador">
+        <a class="secondary" href="./">Almoço e jantar</a>
+        <a class="secondary" aria-current="page" href="frutas.html">Frutas</a>
+      </nav>
+    </div>
+  </header>
+  <main class="shell">
+    <section class="intro">
+      <div class="intro-copy">
+        <p class="kicker">Planejamento de produção</p>
+        <h1>Cardápio de Frutas</h1>
+        <p>Quatro semanas de frutas por refeição e dieta, com base nas planilhas do SND.</p>
+      </div>
+      <div class="actions">
+        <button class="primary" id="generate" type="button"><i class="icon refresh" aria-hidden="true"></i> Gerar novo ciclo</button>
+        <button class="secondary" id="export" type="button"><i class="icon download" aria-hidden="true"></i> Baixar planilha ODS</button>
+      </div>
+    </section>
+    <nav class="mode-switch" aria-label="Visualização de frutas">
+      <button type="button" data-mode="menu" aria-controls="planner" aria-pressed="true">Cardápio</button>
+      <button type="button" data-mode="analysis" aria-controls="analysis" aria-pressed="false">Análise do ciclo</button>
+    </nav>
+    <section class="planner" id="planner" aria-label="Frutas por semana">
+      <div class="planner-top fruit-planner-top">
+        <nav class="week-tabs" aria-label="Selecionar semana" id="weeks">
+          <button type="button" data-week="0" aria-current="true">Semana 1</button>
+          <button type="button" data-week="1">Semana 2</button>
+          <button type="button" data-week="2">Semana 3</button>
+          <button type="button" data-week="3">Semana 4</button>
+        </nav>
+        <div class="planner-tools fruit-print-tools">
+          <label class="fruit-sr-only" for="print-period">Período da impressão</label>
+          <select id="print-period">
+            <option value="all">Ciclo completo</option>
+            <option value="week">Semana atual</option>
+          </select>
+          <button type="button" class="quiet" id="print"><i class="icon print" aria-hidden="true"></i> Imprimir</button>
+        </div>
+      </div>
+      <div class="week-meta fruit-meta">
+        <div><h2 id="week-title"></h2><p id="week-summary"></p></div>
+        <div class="fruit-controls">
+          <label>Modelo da planilha <select id="source"></select></label>
+          <label>Refeição <select id="menu-meal">
+            <option value="all">Todas as refeições</option>
+            <option value="0">Café da manhã</option>
+            <option value="1">Jantar</option>
+            <option value="2">Almoço/colação</option>
+          </select></label>
+          <label>Dieta <select id="menu-diet"></select></label>
+        </div>
+      </div>
+      <div id="fruit-menu"></div>
+    </section>
+    <section class="planner" id="analysis" aria-labelledby="analysis-title" hidden>
+      <div class="analysis-header">
+        <div><h2 id="analysis-title">Análise do cardápio de frutas</h2><p>Compare ofertas da mesma dieta e refeição.</p></div>
+        <div class="analysis-controls">
+          <label>Período <select id="analysis-period">
+            <option value="all">Ciclo completo</option>
+            <option value="0">Semana 1</option>
+            <option value="1">Semana 2</option>
+            <option value="2">Semana 3</option>
+            <option value="3">Semana 4</option>
+          </select></label>
+          <label>Refeição <select id="analysis-meal">
+            <option value="0">Café da manhã</option>
+            <option value="1">Jantar</option>
+            <option value="2">Almoço/colação</option>
+          </select></label>
+          <label>Dieta ou opção <select id="analysis-diet"></select></label>
+          <label id="option-label" hidden>Opção da papa <select id="analysis-option">
+            <option value="">Laxante e constipante</option>
+            <option>Laxante</option>
+            <option>Constipante</option>
+          </select></label>
+        </div>
+      </div>
+      <div id="fruit-analysis"></div>
+    </section>
+    <p class="app-note">As linhas para conferência ficam sinalizadas no cardápio, na impressão e na planilha. Use o modelo e a ficha técnica do SND para conferi-las antes da produção.</p>
+    <p class="fruit-sr-only" id="fruit-status" role="status"></p>
+  </main>
+  <div id="fruit-print"></div>
+  <script type="module" src="frutas.mjs?v=1"></script>
+</body>
+</html>
