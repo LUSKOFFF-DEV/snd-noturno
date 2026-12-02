@@ -43,7 +43,7 @@ function sheet(menu, week) {
 
 function cellStyle(name, background, color, weight = 'normal', size = 10, extra = '') {
   return `<style:style style:name="${name}" style:family="table-cell">
-    <style:table-cell-properties fo:background-color="${background}" fo:border="0.45pt solid #c5d1c6"
+    <style:table-cell-properties fo:background-color="${background}" fo:border="0.45pt solid #d7d7dc"
       fo:padding="0.095cm" fo:wrap-option="wrap" style:vertical-align="middle" ${extra}/>
     <style:paragraph-properties fo:text-align="center"/>
     <style:text-properties fo:font-family="Arial" fo:font-size="${size}pt" fo:color="${color}" fo:font-weight="${weight}"/>
@@ -51,16 +51,16 @@ function cellStyle(name, background, color, weight = 'normal', size = 10, extra 
 }
 
 const styles = [
-  cellStyle('Title', '#164735', '#ffffff', 'bold', 15),
-  cellStyle('Header', '#dcece1', '#164735', 'bold', 9),
-  cellStyle('Section', '#e5f0e8', '#164735', 'bold', 10, 'style:rotation-angle="90"'),
-  cellStyle('Label', '#ecf1ec', '#274038', 'bold', 9),
-  cellStyle('Text', '#ffffff', '#20382c'),
-  cellStyle('Dish', '#ffffff', '#20382c', 'bold'),
-  cellStyle('CutHeader', '#efdcc7', '#684429', 'bold', 9),
-  cellStyle('Cut', '#fbf1e7', '#684429'),
-  cellStyle('SoupHeader', '#d8e9d3', '#254c34', 'bold', 9),
-  cellStyle('Soup', '#eff6ec', '#254c34')
+  cellStyle('Title', '#d10b15', '#ffffff', 'bold', 15),
+  cellStyle('Header', '#f4f4f5', '#9c111a', 'bold', 9),
+  cellStyle('Section', '#fff1f2', '#9c111a', 'bold', 10, 'style:rotation-angle="90"'),
+  cellStyle('Label', '#f4f4f5', '#53535b', 'bold', 9),
+  cellStyle('Text', '#ffffff', '#232328'),
+  cellStyle('Dish', '#ffffff', '#232328', 'bold'),
+  cellStyle('CutHeader', '#f8dce2', '#861c2a', 'bold', 9),
+  cellStyle('Cut', '#fcebef', '#861c2a'),
+  cellStyle('SoupHeader', '#e8e8ec', '#232328', 'bold', 9),
+  cellStyle('Soup', '#f4f4f5', '#232328')
 ].join('');
 
 const manifest = `${xmlStart}<manifest:manifest xmlns:manifest="urn:oasis:names:tc:opendocument:xmlns:manifest:1.0" manifest:version="1.2">
