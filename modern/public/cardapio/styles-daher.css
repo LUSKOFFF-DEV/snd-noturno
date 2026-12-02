@@ -187,7 +187,7 @@ dialog::backdrop { background: #18181b66; }
   #print-menu .menu-grid { width: 100%; print-color-adjust: exact; }
   #print-menu .label-col { width: 15%; }
   #print-menu .menu-grid th, #print-menu .menu-grid td {
-    border: 1px solid #9a9aa2; padding: 2.7mm 2.1mm; font-size: 10pt; line-height: 1.28;
+    border: 1px solid #9a9aa2; padding: 2.05mm 2.1mm; font-size: 10pt; line-height: 1.28;
     white-space: normal; overflow-wrap: break-word; word-break: normal;
   }
   #print-menu .menu-grid th.row-label { overflow-wrap: normal; }
