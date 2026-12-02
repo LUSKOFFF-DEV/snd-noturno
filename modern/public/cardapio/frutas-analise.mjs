@@ -74,9 +74,16 @@ export function createCycle(previous = [], random = Math.random) {
   return optionsByWeek.map((options, index) => {
     if (!previous.length) return options[0];
     const signature = plan => JSON.stringify([plan.meals, plan.extra, plan.notes]);
-    const last = signature(previous[index]);
-    const newOptions = options.filter(plan => signature(plan) !== last);
-    const reliable = newOptions.filter(plan => planScore(plan) >= planScore(newOptions[0]) - 8);
-    return reliable.length ? reliable[Math.floor(random() * reliable.length)] : options[0];
+    const seen = new Set([signature(previous[index])]);
+    const newOptions = options.filter(plan => {
+      const id = signature(plan);
+      if (seen.has(id)) return false;
+      seen.add(id);
+      return true;
+    });
+    if (!newOptions.length) return options[0];
+    const scoreFloor = planScore(newOptions[0]) - 8;
+    const reliable = newOptions.filter(plan => planScore(plan) >= scoreFloor);
+    return reliable[Math.floor(random() * reliable.length)];
   });
 }
