@@ -174,9 +174,3 @@ dialog::backdrop { background: #122e235b; }
   .menu-grid { print-color-adjust: exact; }
   .menu-grid tr { break-inside: avoid; }
 }
-
-.catalog-panel { padding: 24px; }
-.catalog-panel h2 { font-size: 1.35rem; }
-.catalog-panel p { color: var(--muted); margin: 8px 0 15px; }
-.catalog-panel #catalog-status { margin-bottom: 0; }
-.actions { max-width: 550px; flex-shrink: 1; }

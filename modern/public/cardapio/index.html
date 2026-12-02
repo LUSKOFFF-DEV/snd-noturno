@@ -23,19 +23,11 @@
         <p>Organize quatro semanas de almoço e jantar com as preparações do SND.</p>
       </div>
       <div class="actions">
-        <input type="file" id="catalog-file" accept=".json,application/json" hidden>
-        <button type="button" class="secondary" id="import"><i class="icon book" aria-hidden="true"></i> Importar catálogo</button>
         <button type="button" class="primary" id="generate"><i class="icon refresh" aria-hidden="true"></i> Gerar novo ciclo</button>
         <button type="button" class="secondary" id="export"><i class="icon download" aria-hidden="true"></i> Baixar planilha ODS</button>
       </div>
     </section>
-    <section class="planner catalog-panel" id="catalog-panel" hidden aria-labelledby="catalog-title">
-      <h2 id="catalog-title">Importe o catálogo de preparações</h2>
-      <p>Selecione o arquivo Catalogo_Cardapio_SND.json para começar. A importação acontece neste navegador e basta fazer uma vez por dispositivo.</p>
-      <button type="button" class="primary" id="select-catalog"><i class="icon book" aria-hidden="true"></i> Selecionar arquivo</button>
-      <p id="catalog-status" role="status" hidden></p>
-    </section>
-    <section class="planner" id="planner" aria-label="Cardápio por semana">
+    <section class="planner" aria-label="Cardápio por semana">
       <div class="planner-top">
         <nav class="week-tabs" aria-label="Selecionar semana" id="weeks"></nav>
         <div class="planner-tools">
@@ -53,7 +45,7 @@
       <div id="menu"></div>
       <div class="cycle-summary" id="cycle-summary"></div>
     </section>
-    <p class="app-note" id="export-note">A planilha e a impressão incluem as quatro semanas do ciclo.</p>
+    <p class="app-note">A planilha e a impressão incluem as quatro semanas do ciclo.</p>
     <p class="toast" id="toast" role="status" aria-live="polite" hidden></p>
   </main>
   <div id="print-menu" aria-hidden="true"></div>

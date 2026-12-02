@@ -47,16 +47,10 @@ const enrich = row => ({
   soupBases: row.soup ? bases(row.soup) : [],
   soupStyle: row.soup ? style(row.soup) : null
 });
-let entries = [], mainOptions = {}, soupOptions = [];
-
-export function setCatalog(items) {
-  entries = items.map(enrich);
-  mainOptions = Object.fromEntries(Object.keys(fields).flatMap(meal =>
-    Object.keys(familyNames).map(family => [meal + family, entries.filter(r => r.meal === meal && r.ing === family)])));
-  soupOptions = entries.filter(row => row.soup);
-}
-
-setCatalog(catalog);
+const entries = catalog.map(enrich);
+const mainOptions = Object.fromEntries(Object.keys(fields).flatMap(meal =>
+  Object.keys(familyNames).map(family => [meal + family, entries.filter(r => r.meal === meal && r.ing === family)])));
+const soupOptions = entries.filter(row => row.soup);
 const starches = ['batata', 'batata doce', 'mandioca', 'inhame', 'milho', 'massa'];
 
 function randomize(items, rng) {
@@ -226,7 +220,6 @@ export function validate(menu) {
 }
 
 export function generate(rng = Math.random) {
-  if (!entries.length) return null;
   let best = null;
   let score = -Infinity;
   for (let attempt = 0; attempt < 8; attempt++) {

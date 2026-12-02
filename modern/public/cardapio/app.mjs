@@ -1,51 +1,21 @@
-import {catalog as initialCatalog} from './catalog.mjs';
-import {generate, validate, replaceMeal, days, mealNames, mealFields, familyNames, setCatalog} from './generator.mjs';
+import {generate, validate, replaceMeal, days, mealNames, mealFields} from './generator.mjs';
 import {menuToOds} from './ods.mjs';
 
 const $ = selector => document.querySelector(selector);
-const stateKey = 'cardapio-snd:estado:1';
+const storageKey = 'cardapio-snd:ciclo:1';
 const escape = value => String(value).replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 const icon = name => `<i class="icon ${name}" aria-hidden="true"></i>`;
-const nonempty = value => typeof value === 'string' && value.trim().length > 0;
 
-function catalogEntries(data) {
-  if (data?.formato !== 'snd-cardapio-v1' || !Array.isArray(data.preparacoes) ||
-      data.preparacoes.length < 56 || data.preparacoes.length > 1000) return null;
-  const valid = data.preparacoes.every(row => {
-    if (!row || !Object.hasOwn(mealFields, row.meal) || !Object.hasOwn(familyNames, row.ing) ||
-        !Number.isInteger(row.day) || row.day < 0 || row.day >= days.length) return false;
-    const preparationFields = mealFields[row.meal].flatMap(([, ...keys]) => keys);
-    const identityFields = ['dishId', 'sideId', 'cutId', 'source', ...(row.meal === 'jantar' ? ['soupId'] : [])];
-    if (row.meal === 'almoco' && row.soup != null) return false;
-    return [...preparationFields, ...identityFields].every(key => nonempty(row[key]));
-  });
-  return valid ? data.preparacoes : null;
-}
-
-let activeCatalog = initialCatalog;
-
-function readState() {
+function readMenu() {
   try {
-    return JSON.parse(localStorage.getItem(stateKey));
+    const saved = JSON.parse(localStorage.getItem(storageKey));
+    return validate(saved) ? saved : null;
   } catch {
     return null;
   }
 }
 
-const savedState = readState();
-const storedCatalog = catalogEntries(savedState?.catalog);
-if (storedCatalog) {
-  activeCatalog = storedCatalog;
-  setCatalog(activeCatalog);
-}
-
-let menu = null;
-try {
-  if (activeCatalog.length && validate(savedState?.menu)) menu = savedState.menu;
-} catch {
-  // Rebuild the cycle if previously saved data can no longer be read.
-}
-menu ??= generate();
+let menu = readMenu() || generate();
 let previous = null;
 let week = 0;
 let view = 'all';
@@ -55,10 +25,7 @@ let openerDay = null;
 
 function save() {
   try {
-    localStorage.setItem(stateKey, JSON.stringify({
-      menu,
-      catalog: activeCatalog === initialCatalog ? null : {formato: 'snd-cardapio-v1', preparacoes: activeCatalog}
-    }));
+    localStorage.setItem(storageKey, JSON.stringify(menu));
   } catch {
     return false;
   }
@@ -136,12 +103,6 @@ function mobileMenu(index, meals, openDays) {
 }
 
 function render({keepOpen = false} = {}) {
-  $('#catalog-panel').hidden = Boolean(menu);
-  $('#planner').hidden = !menu;
-  $('#export-note').hidden = !menu;
-  $('#import').hidden = !menu;
-  $('#generate').hidden = !menu;
-  $('#export').hidden = !menu;
   for (const button of $('#weeks').children) button.setAttribute('aria-current', String(Number(button.dataset.week) === week));
   for (const button of $('#filters').children) button.setAttribute('aria-pressed', String(button.dataset.filter === view));
   $('#week-heading').textContent = `Cardápio · ${week + 1}ª semana`;
@@ -278,46 +239,6 @@ $('#print').addEventListener('click', () => {
   window.print();
 });
 window.addEventListener('beforeprint', preparePrint);
-
-for (const id of ['#select-catalog', '#import']) {
-  $(id).addEventListener('click', () => $('#catalog-file').click());
-}
-$('#catalog-file').addEventListener('change', async event => {
-  const input = event.currentTarget;
-  const file = input.files[0];
-  if (!file) return;
-  const status = $('#catalog-status');
-  status.hidden = false;
-  status.textContent = 'Lendo o catálogo…';
-  try {
-    if (file.size > 2_000_000) throw new Error('Selecione o arquivo JSON do catálogo de cardápio.');
-    const data = JSON.parse(await file.text());
-    const items = catalogEntries(data);
-    if (!items) throw new Error('Selecione o arquivo JSON do catálogo de cardápio.');
-    const oldCatalog = activeCatalog;
-    setCatalog(items);
-    const next = generate();
-    if (!next) {
-      setCatalog(oldCatalog);
-      throw new Error('O catálogo não tem combinações suficientes para montar quatro semanas.');
-    }
-    activeCatalog = items;
-    menu = next;
-    week = 0;
-    view = 'all';
-    previous = null;
-    const stored = save();
-    status.hidden = true;
-    render();
-    message(stored ? 'Catálogo importado. Seu ciclo está pronto.' :
-      'Catálogo importado para esta sessão. O navegador não conseguiu gravá-lo.');
-  } catch (error) {
-    status.textContent = error instanceof SyntaxError ? 'Selecione o arquivo JSON do catálogo de cardápio.' : error.message;
-    if (menu) message(status.textContent);
-  } finally {
-    input.value = '';
-  }
-});
 
 if (menu) save();
 render();
