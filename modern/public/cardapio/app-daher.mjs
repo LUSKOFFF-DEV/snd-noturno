@@ -1,7 +1,7 @@
-import {generate, validate, replaceMeal, days, mealNames, mealFields} from './generator.mjs?v=producao-1';
-import {menuToOds} from './ods-daher.mjs?v=producao-1';
-import {normalizeMeal} from './preparacoes.mjs';
-import {auditMenu, analysisMarkup, catalogMarkup} from './analysis.mjs?v=producao-1';
+import {generate, validate, replaceMeal, days, mealNames, mealFields} from './generator.mjs?v=producao-2';
+import {menuToOds} from './ods-daher.mjs?v=producao-2';
+import {normalizeMeal} from './preparacoes.mjs?v=producao-2';
+import {auditMenu, analysisMarkup, catalogMarkup} from './analysis.mjs?v=producao-2';
 
 const $ = selector => document.querySelector(selector);
 const storageKey = 'cardapio-snd:ciclo:1';

@@ -4,9 +4,9 @@ const upperFirst = value => value.charAt(0).toLocaleUpperCase('pt-BR') + value.s
 const spellings = [
   [/\bfile\b/g, 'filé'], [/\btilapia\b/g, 'tilápia'], [/\bpanga\b/g, 'tilápia'],
   [/\bcoxao\b/g, 'coxão'], [/\bmoida\b/g, 'moída'], [/\balmondegas\b/g, 'almôndegas'],
-  [/\bfricassé\b/g, 'fricassê'], [/\blimao\b/g, 'limão'], [/\bacafrão\b/g, 'açafrão'],
+  [/\bfricassé(?=\P{L}|$)/gu, 'fricassê'], [/\blimao\b/g, 'limão'], [/\bacafrão\b/g, 'açafrão'],
   [/\bbrocólis\b/g, 'brócolis'], [/\boleo\b/g, 'óleo'], [/\bchimi churri\b/g, 'chimichurri'],
-  [/\balho poró\b/g, 'alho-poró'], [/\bbatata doce\b/g, 'batata-doce'],
+  [/\balho poró(?=\P{L}|$)/gu, 'alho-poró'], [/\bbatata doce\b/g, 'batata-doce'],
   [/\bgrão de bico\b/g, 'grão-de-bico'], [/\btomate cereja\b/g, 'tomate-cereja'],
   [/\bcouve manteiga\b/g, 'couve-manteiga'], [/\bmacarrão padre nosso\b/g, 'macarrão padre-nosso'],
   [/\buva passas\b/g, 'uvas-passas'], [/\bassada om\b/g, 'assada com'],
@@ -18,6 +18,7 @@ const spellings = [
   [/\bcaldo de mandioca com couve\b/g, 'sopa de mandioca com couve'],
   [/\bcanja de galinha\b/g, 'canja'],
   [/\bsopa creme de cenoura\b/g, 'creme de cenoura'],
+  [/\ba lemon pepper\b/g, 'com lemon pepper'],
   [/\b7c\b/g, '7C']
 ];
 

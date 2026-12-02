@@ -1,5 +1,5 @@
-import {catalog} from './catalog.mjs?v=producao-1';
-import {days, familyNames, mealNames} from './generator.mjs?v=producao-1';
+import {catalog} from './catalog.mjs?v=producao-2';
+import {days, familyNames, mealNames} from './generator.mjs?v=producao-2';
 
 const sideIngredients = {
   Abóbora: /\babobora\b/,

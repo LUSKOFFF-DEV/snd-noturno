@@ -1,4 +1,4 @@
-import {days, mealFields} from './generator.mjs?v=producao-1';
+import {days, mealFields} from './generator.mjs?v=producao-2';
 
 const mime = 'application/vnd.oasis.opendocument.spreadsheet';
 const xmlStart = '<?xml version="1.0" encoding="UTF-8"?>';
