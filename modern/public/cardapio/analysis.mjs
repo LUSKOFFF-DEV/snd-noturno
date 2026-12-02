@@ -1,12 +1,6 @@
-import {catalog} from './catalog.mjs';
-import {days, familyNames, mealNames} from './generator.mjs';
+import {catalog} from './catalog.mjs?v=producao-1';
+import {days, familyNames, mealNames} from './generator.mjs?v=producao-1';
 
-const cuts = {
-  bovina: {bife: 'Bife bovino', cubos: 'Carne em cubos', 'coxao duro': 'Coxão duro', isca: 'Isca bovina',
-    lagarto: 'Lagarto', moido: 'Carne moída'},
-  frango: {peito: 'Peito de frango', sobrecoxa: 'Sobrecoxa'},
-  peixe: {panga: 'Panga', tilapia: 'Tilápia', 'file de peixe': 'Filé de peixe (espécie sem registro)'}
-};
 const sideIngredients = {
   Abóbora: /\babobora\b/,
   Abobrinha: /\babobrinha\b/,
@@ -104,7 +98,7 @@ export function auditMenu(menu, {week = null, meal = 'all'} = {}) {
   const dailyPairs = meal === 'all' ? successive.filter(([a, b]) =>
     Math.floor(a.slot / 2) === Math.floor(b.slot / 2)) : [];
   const repeatFamily = (a, b) => a.row.ing === b.row.ing ? [familyNames[a.row.ing]] : [];
-  const cutName = row => cuts[row.ing]?.[row.cutId] ?? row.cut;
+  const cutName = row => row.cut;
   return {
     meals: rows.length,
     dish: preparationSummary(rows, 'dish'),
@@ -117,7 +111,7 @@ export function auditMenu(menu, {week = null, meal = 'all'} = {}) {
     rotationByMeal: rotation(sameMealPairs, repeatFamily),
     rotationByDay: rotation(dailyPairs, repeatFamily),
     rotationByCut: rotation(successive, (a, b) =>
-      a.row.ing === b.row.ing && a.row.cutId === b.row.cutId ? [cutName(a.row)] : []),
+      cutName(a.row) === cutName(b.row) ? [cutName(a.row)] : []),
     rotationBySide: rotation(successive, (a, b) =>
       a.ingredients.length && b.ingredients.length ? a.ingredients.filter(ingredient => b.ingredients.includes(ingredient)) : null)
   };
@@ -179,7 +173,7 @@ export function analysisMarkup(data) {
     <div class="chart-grid">
       <div class="analysis-column">
         ${chart('Incidência de proteínas', data.families, data.meals, 'Participação de cada família no prato principal.', 'protein-chart')}
-        ${chart('Cortes e espécies', data.cuts, data.meals, 'Frequência na coluna Carne a retirar. Bifes, cubos e iscas podem agrupar cortes diferentes.', 'cut-chart')}
+        ${chart('Cortes e espécies', data.cuts, data.meals, 'Frequência dos cortes e formatos na linha Carnes a retirar.', 'cut-chart')}
       </div>
       <div class="analysis-column">
         ${chart('Ingredientes das guarnições', data.ingredients, data.side.total,

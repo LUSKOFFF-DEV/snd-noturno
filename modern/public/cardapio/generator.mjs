@@ -1,13 +1,13 @@
-import {catalog} from './catalog.mjs';
+import {catalog} from './catalog.mjs?v=producao-1';
 
 export const days = ['Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado', 'Domingo'];
 export const mealNames = {almoco: 'Almoço', jantar: 'Jantar'};
 export const familyNames = {bovina: 'Carne bovina', frango: 'Frango', peixe: 'Peixe'};
 
 const fields = {
-  almoco: [['Prato principal', 'dish'], ['Carne a retirar', 'cut'], ['Substituição', 'sub'],
+  almoco: [['Prato principal', 'dish'], ['Carnes a retirar', 'cut'], ['Substituição', 'sub'],
     ['Guarnição', 'side'], ['Acompanhamento', 'rice', 'beans']],
-  jantar: [['Prato principal', 'dish'], ['Carne a retirar', 'cut'], ['Sopa', 'soup'],
+  jantar: [['Prato principal', 'dish'], ['Carnes a retirar', 'cut'], ['Sopa', 'soup'],
     ['Substituição', 'sub'], ['Guarnição', 'side'], ['Acompanhamento', 'rice']]
 };
 export const mealFields = fields;
@@ -54,6 +54,7 @@ const mainOptions = Object.fromEntries(Object.keys(fields).flatMap(meal =>
   Object.keys(familyNames).map(family => [meal + family, entries.filter(r => r.mainEligible !== false && r.meal === meal && r.ing === family)])));
 const soupOptions = entries.filter(row => row.soup);
 const starches = ['batata', 'batata doce', 'mandioca', 'inhame', 'milho', 'massa'];
+const breastFormats = ['Filé de peito', 'Filé de peito em cubos', 'Filé de peito em iscas'];
 
 function randomize(items, rng) {
   return items.map(item => [rng(), item]).sort((a, b) => a[0] - b[0]).map(([, item]) => item);
@@ -161,7 +162,6 @@ function menuScore(menu) {
       if (sourcesMatch) score += 1.5;
       if (row.day === day % 7) score += 0.75;
       if (row.soupSource === row.source && row.soupDay === row.day) score += 0.25;
-      if (row.cutId === 'file de peixe') score -= 0.5;
       const prev = menu.slice(((day + 27) % 28) * 2, ((day + 27) % 28) * 2 + 2);
       if (prev.some(p => p.ing === row.ing && p.cutId === row.cutId)) score -= 2;
     }
@@ -176,8 +176,8 @@ function propose(rng) {
     const meal = slot % 2 ? 'jantar' : 'almoco';
     return rank(mainOptions[meal + family], row => {
       const matchesDay = Number(row.day === day);
-      const alternate = row.ing === 'frango' ? /carne|bife/.test(plain(row.sub)) : /frango|sobrecoxa/.test(plain(row.sub));
-      return matchesDay * 1.8 + Number(alternate) * 0.55 + Number(row.cutId !== 'file de peixe') * 0.3;
+      const alternate = row.ing === 'frango' ? /patinho|alcatra/.test(plain(row.sub)) : /peito|sobrecoxa/.test(plain(row.sub));
+      return matchesDay * 1.8 + Number(alternate) * 0.55;
     }, rng);
   });
   const mains = uniqueMatch(options, row => row.dishId, rng);
@@ -224,9 +224,9 @@ export function validate(menu) {
 export function generate(rng = Math.random) {
   let best = null;
   let score = -Infinity;
-  for (let attempt = 0; attempt < 8; attempt++) {
+  for (let attempt = 0; attempt < 8 || (!best && attempt < 24); attempt++) {
     const menu = propose(rng);
-    if (!menu || !validate(menu)) continue;
+    if (!menu || !validate(menu) || !breastFormats.every(cut => menu.some(row => row.cut === cut))) continue;
     const value = menuScore(menu);
     if (value > score) {
       best = menu;
@@ -243,8 +243,10 @@ export function replaceMeal(menu, slot, rng = Math.random) {
   const usedSoups = new Set(menu.filter((_, i) => i !== slot).map(row => row.soupId));
   const neighbors = [menu[(slot + 55) % 56], menu[(slot + 1) % 56]];
   const nearby = neighbors.flatMap(row => row.sideBases);
+  const lastOfFormat = breastFormats.includes(current.cut) && !menu.some((row, i) => i !== slot && row.cut === current.cut);
   const options = rank(mainOptions[current.meal + current.ing].filter(row =>
-    !usedDishes.has(row.dishId) && !neighbors.some(neighbor => sameCut(row, neighbor))),
+    !usedDishes.has(row.dishId) && (!lastOfFormat || row.cut === current.cut) &&
+    !neighbors.some(neighbor => sameCut(row, neighbor))),
     row => Number(row.day === Math.floor(slot / 2) % 7) + Number(row.cutId !== current.cutId), rng);
   for (const main of options) {
     const sides = rank(entries.filter(side => !usedSides.has(side.sideId) && !overlap(side.sideBases, nearby) && sideFits(main, side)),

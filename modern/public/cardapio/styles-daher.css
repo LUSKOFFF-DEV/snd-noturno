@@ -85,15 +85,19 @@ h1, h2, h3, p { margin: 0; }
 .menu-grid { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: .875rem; }
 .menu-grid th, .menu-grid td { border: 1px solid var(--line); border-width: 0 1px 1px 0; text-align: left; vertical-align: top; padding: 10px 11px; overflow-wrap: anywhere; }
 .menu-grid tr > :last-child { border-right: 0; }
-.menu-grid thead th { background: var(--surface-muted); border-top: 1px solid var(--line); color: var(--ink); font-size: .875rem; vertical-align: middle; }
+.menu-grid thead th { background: var(--surface-muted); border-top: 1px solid var(--line); border-bottom: 2px solid #8e8e96;
+  color: var(--ink); font-size: .83rem; font-weight: 800; text-transform: uppercase; vertical-align: middle; }
 .menu-grid thead th:not(:first-child) { padding: 0; }
-.menu-grid thead button { padding: 9px 10px; text-align: left; width: 100%; min-height: 44px; background: none; border: 0; font-size: inherit; font-weight: 650; }
+.menu-grid thead button { padding: 9px 10px; text-align: left; width: 100%; min-height: 44px; background: none; border: 0; font-size: inherit; font-weight: inherit; text-transform: inherit; }
 .menu-grid thead button:hover { color: var(--brand); background: var(--brand-soft); text-decoration: underline; text-underline-offset: 3px; }
 .menu-grid .label-col { width: 160px; }
-.menu-grid .group th { background: var(--brand-soft); color: var(--brand-dark); font-size: .9rem; font-weight: 750; padding: 8px 11px; }
+.menu-grid .group th { background: var(--brand-soft); color: var(--brand-dark); border-top: 2px solid var(--brand);
+  border-left: 5px solid var(--brand); font-size: 1.04rem; font-weight: 850; letter-spacing: .05em;
+  padding: 7px 10px; text-transform: uppercase; }
 .menu-grid .row-label { background: var(--surface-subtle); color: var(--muted); font-weight: 650; border-right-color: var(--line); }
 .menu-grid .dish td { font-weight: 690; color: var(--ink); font-size: .925rem; }
-.menu-grid .cut th, .menu-grid .cut td { background: var(--cut-surface); color: var(--cut-ink); }
+.menu-grid .cut th, .menu-grid .cut td { background: var(--cut-surface); color: var(--cut-ink); font-weight: 750; }
+.menu-grid .cut th { border-left: 4px solid var(--cut-ink); text-transform: uppercase; }
 .menu-grid .soup th, .menu-grid .soup td { background: var(--surface-muted); }
 .menu-grid td span { display: block; }
 .menu-grid td span + span { margin-top: 3px; }
@@ -111,13 +115,15 @@ dialog::backdrop { background: #18181b66; }
 .guide-list li + li { margin-top: 13px; }
 .day-detail { border: 1px solid var(--line); border-radius: 12px; margin-top: 17px; overflow: hidden; }
 .day-detail .detail-head { display: flex; align-items: center; justify-content: space-between; padding: 8px 13px; background: var(--brand-soft); gap: 10px; }
-.day-detail h3 { font-size: 1rem; }
+.day-detail h3 { color: var(--brand-dark); font-size: 1rem; font-weight: 800; text-transform: uppercase; }
 .day-detail .quiet { min-height: 38px; color: var(--brand); }
 .day-detail dl { margin: 0; }
 .day-detail dl > div { display: grid; grid-template-columns: minmax(102px, 130px) 1fr; gap: 10px; padding: 8px 13px; border-top: 1px solid var(--line); font-size: .875rem; }
 .day-detail dt { color: var(--muted); font-weight: 650; }
 .day-detail dd { margin: 0; }
-.day-detail .cut { background: var(--cut-surface); }
+.day-detail .cut { background: var(--cut-surface); border-left: 4px solid var(--cut-ink); }
+.day-detail .cut dt, .day-detail .cut dd { color: var(--cut-ink); font-weight: 750; }
+.day-detail .cut dt { text-transform: uppercase; }
 .day-detail .soup { background: var(--surface-muted); }
 .day-detail .dish dd { font-weight: 700; }
 .day-detail dd span { display: block; }
@@ -178,9 +184,17 @@ dialog::backdrop { background: #18181b66; }
   .print-week h2 { font-size: 15pt; margin: 0 0 4mm; }
   .print-week .table-wrap { display: block; overflow: visible; }
   .menu-grid .label-col { width: 28mm; }
-  .menu-grid th, .menu-grid td, .menu-grid .dish td, .menu-grid .group th, .menu-grid thead th { font-size: 8pt; line-height: 1.25; padding: 2mm; }
+  .menu-grid th, .menu-grid td, .menu-grid .dish td { font-size: 8pt; line-height: 1.2; padding: 1.45mm 1.7mm; }
   .menu-grid th, .menu-grid td { border: 1px solid #b8b8bf; }
   .menu-grid { print-color-adjust: exact; }
+  .menu-grid thead th, .menu-grid thead th:not(:first-child) {
+    color: #17171b; text-align: center; font-size: 8.5pt; padding: 1.6mm 1mm;
+    border-top: 1.2pt solid #51515a; border-bottom: 1.2pt solid #51515a;
+  }
+  .menu-grid .group th { color: #73121b; border-top: 1.4pt solid #73121b; border-bottom: .8pt solid #73121b;
+    border-left: 3pt solid #73121b; font-size: 11pt; padding: 1.2mm 1.7mm; }
+  .menu-grid .cut th, .menu-grid .cut td { border-top: .85pt solid #6c5056; border-bottom: .85pt solid #6c5056; }
+  .menu-grid .cut th { color: #73121b; border-left: 2pt solid #73121b; }
   .menu-grid tr { break-inside: avoid; }
 }
 

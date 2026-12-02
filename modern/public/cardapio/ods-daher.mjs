@@ -1,4 +1,4 @@
-import {days, mealFields} from './generator.mjs';
+import {days, mealFields} from './generator.mjs?v=producao-1';
 
 const mime = 'application/vnd.oasis.opendocument.spreadsheet';
 const xmlStart = '<?xml version="1.0" encoding="UTF-8"?>';
@@ -41,9 +41,9 @@ function sheet(menu, week) {
     <table:table-column table:style-name="DayCol" table:number-columns-repeated="7"/>${rows}</table:table>`;
 }
 
-function cellStyle(name, background, color, weight = 'normal', size = 10, extra = '') {
+function cellStyle(name, background, color, weight = 'normal', size = 10, extra = '', border = '0.45pt solid #d7d7dc') {
   return `<style:style style:name="${name}" style:family="table-cell">
-    <style:table-cell-properties fo:background-color="${background}" fo:border="0.45pt solid #d7d7dc"
+    <style:table-cell-properties fo:background-color="${background}" fo:border="${border}"
       fo:padding="0.095cm" fo:wrap-option="wrap" style:vertical-align="middle" ${extra}/>
     <style:paragraph-properties fo:text-align="center"/>
     <style:text-properties fo:font-family="Arial" fo:font-size="${size}pt" fo:color="${color}" fo:font-weight="${weight}"/>
@@ -52,13 +52,13 @@ function cellStyle(name, background, color, weight = 'normal', size = 10, extra 
 
 const styles = [
   cellStyle('Title', '#d10b15', '#ffffff', 'bold', 15),
-  cellStyle('Header', '#f4f4f5', '#9c111a', 'bold', 9),
-  cellStyle('Section', '#fff1f2', '#9c111a', 'bold', 10, 'style:rotation-angle="90"'),
+  cellStyle('Header', '#e8e8ec', '#232328', 'bold', 10, 'fo:border-bottom="1.2pt solid #51515a"'),
+  cellStyle('Section', '#fff1f2', '#73121b', 'bold', 12, 'style:rotation-angle="90"', '1.2pt solid #73121b'),
   cellStyle('Label', '#f4f4f5', '#53535b', 'bold', 9),
   cellStyle('Text', '#ffffff', '#232328'),
   cellStyle('Dish', '#ffffff', '#232328', 'bold'),
-  cellStyle('CutHeader', '#f8dce2', '#861c2a', 'bold', 9),
-  cellStyle('Cut', '#fcebef', '#861c2a'),
+  cellStyle('CutHeader', '#f8dce2', '#73121b', 'bold', 9, 'fo:border-top="1.2pt solid #73121b"'),
+  cellStyle('Cut', '#fcebef', '#73121b', 'bold', 10, 'fo:border-bottom="1.2pt solid #73121b"'),
   cellStyle('SoupHeader', '#e8e8ec', '#232328', 'bold', 9),
   cellStyle('Soup', '#f4f4f5', '#232328')
 ].join('');

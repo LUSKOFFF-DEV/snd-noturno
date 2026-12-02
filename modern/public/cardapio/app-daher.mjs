@@ -1,6 +1,7 @@
-import {generate, validate, replaceMeal, days, mealNames, mealFields} from './generator.mjs';
-import {menuToOds} from './ods-daher.mjs';
-import {auditMenu, analysisMarkup, catalogMarkup} from './analysis.mjs';
+import {generate, validate, replaceMeal, days, mealNames, mealFields} from './generator.mjs?v=producao-1';
+import {menuToOds} from './ods-daher.mjs?v=producao-1';
+import {normalizeMeal} from './preparacoes.mjs';
+import {auditMenu, analysisMarkup, catalogMarkup} from './analysis.mjs?v=producao-1';
 
 const $ = selector => document.querySelector(selector);
 const storageKey = 'cardapio-snd:ciclo:1';
@@ -10,7 +11,7 @@ const icon = name => `<i class="icon ${name}" aria-hidden="true"></i>`;
 function readMenu() {
   try {
     const saved = JSON.parse(localStorage.getItem(storageKey));
-    return validate(saved) ? saved : null;
+    return validate(saved) ? saved.map(normalizeMeal) : null;
   } catch {
     return null;
   }
