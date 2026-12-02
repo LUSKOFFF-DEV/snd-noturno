@@ -120,7 +120,7 @@ export async function verifyFruitPrint(browser) {
     await page.getByText('Preparo a conferir.', {exact: true}).waitFor();
 
     const checks = await page.evaluate(async () => {
-      const {analyze, createCycle, fruitFamilies, normal} = await import('/cardapio/frutas-analise.mjs?v=2');
+      const {analyze, createCycle, fruitFamilies, normal} = await import('/cardapio/frutas-analise.mjs?v=3');
       const fixture = [
         {week: 1, meals: [[[normal, ['', '', '', '', '', 'Banana-prata', 'Banana-maçã']]]]},
         {week: 2, meals: [[[normal, ['Banana', '', 'Banana', '', '', '', '']]]]}
@@ -175,6 +175,7 @@ export async function verifyFruitPrint(browser) {
     assert.equal((xml.match(/<table:table table:name="Semana [1-4]"/g) ?? []).length, 4);
     assert.doesNotMatch(xml, quantity);
     assert.doesNotMatch(xml, /Modelo da planilha/);
+    assert.doesNotMatch(xml, /<text:p>banana-(?:maçã|prata)/);
 
     await page.evaluate(({storageKey, saved}) => localStorage.setItem(storageKey, JSON.stringify(saved)), {storageKey, saved});
     await page.reload();
