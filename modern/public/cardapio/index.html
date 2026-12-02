@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f8f4">
+  <meta name="description" content="Planeje quatro semanas de almoço e jantar com as preparações das suas planilhas do SND.">
+  <link rel="stylesheet" href="styles.css">
+  <title>Gerador de Cardápio • SND</title>
+</head>
+<body>
+  <header class="topbar">
+    <div class="shell topbar-inner">
+      <div class="brand"><span class="brand-icon" aria-hidden="true"><i class="icon book"></i></span><span>Serviço de Nutrição e Dietética</span></div>
+      <button type="button" class="quiet guide-button" id="open-guide"><i class="icon help" aria-hidden="true"></i> Critérios do gerador</button>
+    </div>
+  </header>
+  <main class="shell">
+    <section class="intro" aria-labelledby="title">
+      <div class="intro-copy">
+        <p class="kicker">Planejamento de produção</p>
+        <h1 id="title">Gerador de Cardápio</h1>
+        <p>Organize quatro semanas de almoço e jantar com as preparações do SND.</p>
+      </div>
+      <div class="actions">
+        <input type="file" id="catalog-file" accept=".json,application/json" hidden>
+        <button type="button" class="secondary" id="import"><i class="icon book" aria-hidden="true"></i> Importar catálogo</button>
+        <button type="button" class="primary" id="generate"><i class="icon refresh" aria-hidden="true"></i> Gerar novo ciclo</button>
+        <button type="button" class="secondary" id="export"><i class="icon download" aria-hidden="true"></i> Baixar planilha ODS</button>
+      </div>
+    </section>
+    <section class="planner catalog-panel" id="catalog-panel" hidden aria-labelledby="catalog-title">
+      <h2 id="catalog-title">Importe o catálogo de preparações</h2>
+      <p>Selecione o arquivo Catalogo_Cardapio_SND.json para começar. A importação acontece neste navegador e basta fazer uma vez por dispositivo.</p>
+      <button type="button" class="primary" id="select-catalog"><i class="icon book" aria-hidden="true"></i> Selecionar arquivo</button>
+      <p id="catalog-status" role="status" hidden></p>
+    </section>
+    <section class="planner" id="planner" aria-label="Cardápio por semana">
+      <div class="planner-top">
+        <nav class="week-tabs" aria-label="Selecionar semana" id="weeks"></nav>
+        <div class="planner-tools">
+          <button type="button" class="quiet" id="undo" hidden><i class="icon undo" aria-hidden="true"></i> Desfazer</button>
+          <button type="button" class="quiet" id="print"><i class="icon print" aria-hidden="true"></i> Imprimir</button>
+        </div>
+      </div>
+      <div class="week-meta">
+        <div>
+          <h2 id="week-heading"></h2>
+          <p id="week-info"></p>
+        </div>
+        <div class="meal-filter" aria-label="Filtrar refeições" id="filters"></div>
+      </div>
+      <div id="menu"></div>
+      <div class="cycle-summary" id="cycle-summary"></div>
+    </section>
+    <p class="app-note" id="export-note">A planilha e a impressão incluem as quatro semanas do ciclo.</p>
+    <p class="toast" id="toast" role="status" aria-live="polite" hidden></p>
+  </main>
+  <div id="print-menu" aria-hidden="true"></div>
+
+  <dialog id="guide" aria-labelledby="guide-title">
+    <div class="dialog-head">
+      <h2 id="guide-title">Critérios do gerador</h2>
+      <button type="button" class="icon-button close" aria-label="Fechar"><i class="icon cross" aria-hidden="true"></i></button>
+    </div>
+    <ul class="guide-list">
+      <li><strong>Rodízio de proteínas</strong> serve proteínas diferentes no almoço e jantar do mesmo dia, alterna os tipos de carne entre almoços seguidos e entre jantares seguidos, e mantém peixe no almoço de quarta. Um corte pode voltar em outros dias do ciclo com uma preparação diferente.</li>
+      <li><strong>Variedade em 28 dias</strong> com 56 pratos principais, 56 guarnições e 28 sopas diferentes. Nomes equivalentes entram na contagem como uma única preparação.</li>
+      <li><strong>Combinação da refeição</strong> privilegia pares que já aparecem juntos nas planilhas. O gerador evita repetir ingredientes identificados entre o prato, a guarnição e a sopa, e evita guarnições com a mesma base em refeições consecutivas.</li>
+      <li><strong>Referências do SND</strong> vêm de 13 planilhas, somente das abas de almoço e jantar. Os campos de retirada, substituição e acompanhamento continuam ligados ao prato original. As porções aparecem quando constam no arquivo de origem.</li>
+    </ul>
+  </dialog>
+  <dialog id="day-dialog" aria-labelledby="day-heading">
+    <div class="dialog-head">
+      <div><p class="kicker" id="day-week"></p><h2 id="day-heading"></h2></div>
+      <button type="button" class="icon-button close" aria-label="Fechar"><i class="icon cross" aria-hidden="true"></i></button>
+    </div>
+    <div id="day-content"></div>
+  </dialog>
+  <script type="module" src="app.mjs"></script>
+</body>
+</html>

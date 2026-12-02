@@ -1,0 +1,152 @@
+import {days, mealFields} from './generator.mjs';
+
+const mime = 'application/vnd.oasis.opendocument.spreadsheet';
+const xmlStart = '<?xml version="1.0" encoding="UTF-8"?>';
+const namespaces = `xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0"
+  xmlns:table="urn:oasis:names:tc:opendocument:xmlns:table:1.0"
+  xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0"
+  xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0"
+  xmlns:fo="urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0"`;
+const escapeXml = text => text.replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[char]));
+const covered = '<table:covered-table-cell/>';
+const row = cells => `<table:table-row>${cells}</table:table-row>`;
+
+function cell(value, style, span = '') {
+  return `<table:table-cell table:style-name="${style}" office:value-type="string" ${span}><text:p>${escapeXml(value)}</text:p></table:table-cell>`;
+}
+
+function sheet(menu, week) {
+  const mealTitle = `CARDÁPIO ALMOÇO E JANTAR – ${week + 1}ª semana`;
+  const start = week * 14;
+  let rows = row(cell(mealTitle, 'Title', 'table:number-columns-spanned="8"') + covered.repeat(7));
+  const weekDays = days.map(day => cell(day.toLocaleUpperCase('pt-BR'), 'Header')).join('');
+  rows += row(cell('ALMOÇO', 'Section', 'table:number-rows-spanned="12"') + weekDays);
+  for (const meal of ['almoco', 'jantar']) {
+    const offset = meal === 'almoco' ? 0 : 1;
+    const meals = days.map((_, day) => menu[start + day * 2 + offset]);
+    const layout = mealFields[meal];
+    const span = layout.reduce((count, field) => count + field.length, 0);
+    for (const [index, [label, ...keys]] of layout.entries()) {
+      const side = meal === 'jantar' && index === 0
+        ? cell('JANTAR', 'Section', `table:number-rows-spanned="${span}"`) : covered;
+      const kind = keys[0] === 'cut' ? 'Cut' : keys[0] === 'soup' ? 'Soup' : '';
+      rows += row(side + days.map(() => cell(label.toLocaleUpperCase('pt-BR'), kind ? kind + 'Header' : 'Label')).join(''));
+      for (const key of keys) {
+        rows += row(covered + meals.map(entry => cell(entry[key], kind || (key === 'dish' ? 'Dish' : 'Text'))).join(''));
+      }
+    }
+  }
+  return `<table:table table:name="Semana ${week + 1}" table:style-name="Week">
+    <table:table-column table:style-name="SectionCol"/>
+    <table:table-column table:style-name="DayCol" table:number-columns-repeated="7"/>${rows}</table:table>`;
+}
+
+function cellStyle(name, background, color, weight = 'normal', size = 10, extra = '') {
+  return `<style:style style:name="${name}" style:family="table-cell">
+    <style:table-cell-properties fo:background-color="${background}" fo:border="0.45pt solid #c5d1c6"
+      fo:padding="0.095cm" fo:wrap-option="wrap" style:vertical-align="middle" ${extra}/>
+    <style:paragraph-properties fo:text-align="center"/>
+    <style:text-properties fo:font-family="Arial" fo:font-size="${size}pt" fo:color="${color}" fo:font-weight="${weight}"/>
+  </style:style>`;
+}
+
+const styles = [
+  cellStyle('Title', '#164735', '#ffffff', 'bold', 15),
+  cellStyle('Header', '#dcece1', '#164735', 'bold', 9),
+  cellStyle('Section', '#e5f0e8', '#164735', 'bold', 10, 'style:rotation-angle="90"'),
+  cellStyle('Label', '#ecf1ec', '#274038', 'bold', 9),
+  cellStyle('Text', '#ffffff', '#20382c'),
+  cellStyle('Dish', '#ffffff', '#20382c', 'bold'),
+  cellStyle('CutHeader', '#efdcc7', '#684429', 'bold', 9),
+  cellStyle('Cut', '#fbf1e7', '#684429'),
+  cellStyle('SoupHeader', '#d8e9d3', '#254c34', 'bold', 9),
+  cellStyle('Soup', '#eff6ec', '#254c34')
+].join('');
+
+const manifest = `${xmlStart}<manifest:manifest xmlns:manifest="urn:oasis:names:tc:opendocument:xmlns:manifest:1.0" manifest:version="1.2">
+  <manifest:file-entry manifest:full-path="/" manifest:version="1.2" manifest:media-type="${mime}"/>
+  <manifest:file-entry manifest:full-path="content.xml" manifest:media-type="text/xml"/>
+  <manifest:file-entry manifest:full-path="styles.xml" manifest:media-type="text/xml"/>
+</manifest:manifest>`;
+
+const printStyles = `${xmlStart}<office:document-styles ${namespaces} office:version="1.2">
+  <office:automatic-styles><style:page-layout style:name="A4">
+    <style:page-layout-properties fo:page-width="29.7cm" fo:page-height="21cm" style:print-orientation="landscape"
+      fo:margin="0.7cm" style:scale-to-X="1" style:scale-to-Y="1"/>
+  </style:page-layout></office:automatic-styles>
+  <office:master-styles><style:master-page style:name="Cardapio" style:page-layout-name="A4"/></office:master-styles>
+</office:document-styles>`;
+
+const crcTable = Uint32Array.from({length: 256}, (_, n) => {
+  for (let bit = 0; bit < 8; bit++) n = n & 1 ? (n >>> 1) ^ 0xedb88320 : n >>> 1;
+  return n >>> 0;
+});
+function crc32(data) {
+  let crc = 0xffffffff;
+  for (const value of data) crc = (crc >>> 8) ^ crcTable[(crc ^ value) & 255];
+  return (crc ^ 0xffffffff) >>> 0;
+}
+
+function zipStored(entries) {
+  const encode = new TextEncoder();
+  const local = [], central = [];
+  let offset = 0, centralSize = 0;
+  for (const [filename, text] of entries) {
+    const name = encode.encode(filename);
+    const data = encode.encode(text);
+    const crc = crc32(data);
+    const localHeader = new DataView(new ArrayBuffer(30));
+    localHeader.setUint32(0, 0x04034b50, true);
+    localHeader.setUint16(4, 20, true);
+    localHeader.setUint16(12, 33, true);
+    localHeader.setUint32(14, crc, true);
+    localHeader.setUint32(18, data.length, true);
+    localHeader.setUint32(22, data.length, true);
+    localHeader.setUint16(26, name.length, true);
+    local.push(localHeader.buffer, name, data);
+
+    const entry = new DataView(new ArrayBuffer(46));
+    entry.setUint32(0, 0x02014b50, true);
+    entry.setUint16(4, 20, true);
+    entry.setUint16(6, 20, true);
+    entry.setUint16(14, 33, true);
+    entry.setUint32(16, crc, true);
+    entry.setUint32(20, data.length, true);
+    entry.setUint32(24, data.length, true);
+    entry.setUint16(28, name.length, true);
+    entry.setUint32(42, offset, true);
+    central.push(entry.buffer, name);
+
+    offset += 30 + name.length + data.length;
+    centralSize += 46 + name.length;
+  }
+
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true);
+  end.setUint16(8, entries.length, true);
+  end.setUint16(10, entries.length, true);
+  end.setUint32(12, centralSize, true);
+  end.setUint32(16, offset, true);
+  return new Blob([...local, ...central, end.buffer], {type: mime});
+}
+
+export function menuToOds(menu) {
+  const content = `${xmlStart}<office:document-content ${namespaces} office:version="1.2">
+    <office:automatic-styles>
+      ${styles}
+      <style:style style:name="Week" style:family="table" style:master-page-name="Cardapio">
+        <style:table-properties table:display="true" style:writing-mode="lr-tb"/>
+      </style:style>
+      <style:style style:name="SectionCol" style:family="table-column">
+        <style:table-column-properties style:column-width="0.86cm"/>
+      </style:style>
+      <style:style style:name="DayCol" style:family="table-column">
+        <style:table-column-properties style:column-width="3.8cm"/>
+      </style:style>
+    </office:automatic-styles>
+    <office:body><office:spreadsheet>
+      ${[0, 1, 2, 3].map(week => sheet(menu, week)).join('')}
+    </office:spreadsheet></office:body>
+  </office:document-content>`;
+  return zipStored([['mimetype', mime], ['content.xml', content], ['styles.xml', printStyles], ['META-INF/manifest.xml', manifest]]);
+}
