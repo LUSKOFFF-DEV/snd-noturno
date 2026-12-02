@@ -1,7 +1,7 @@
 import {generate, validate, replaceMeal, days, mealNames, mealFields} from './generator.mjs?v=producao-2';
-import {menuToOds} from './ods-daher.mjs?v=producao-2';
+import {menuToOds} from './ods-daher.mjs?v=revisao-1';
 import {normalizeMeal} from './preparacoes.mjs?v=producao-2';
-import {auditMenu, analysisMarkup, catalogMarkup} from './analysis.mjs?v=producao-2';
+import {auditMenu, analysisMarkup, catalogMarkup} from './analysis.mjs?v=revisao-1';
 
 const $ = selector => document.querySelector(selector);
 const storageKey = 'cardapio-snd:ciclo:1';
@@ -48,7 +48,7 @@ function weekMeals(index) {
 }
 
 function displayValue(entry, keys) {
-  return keys.map(key => `<span>${escape(entry[key])}</span>`).join('');
+  return keys.map(key => `<span>${escape(entry[key]).replace(/(\d) g\b/g, '$1&nbsp;g')}</span>`).join('');
 }
 
 function weekTable(index, meals, {print = false, filter = 'all'} = {}) {
@@ -269,10 +269,10 @@ $('#export').addEventListener('click', () => {
 
 function preparePrint() {
   if (!menu) return;
-  $('#print-menu').innerHTML = [0, 1, 2, 3].map(index => `<section class="print-week">
-    <h2>Cardápio almoço e jantar · ${index + 1}ª semana</h2>
-    ${weekTable(index, ['almoco', 'jantar'], {print: true})}
-  </section>`).join('');
+  $('#print-menu').innerHTML = [0, 1, 2, 3].flatMap(index => Object.keys(mealNames).map(meal => `<section class="print-week">
+    <h2>Cardápio SND · ${index + 1}ª semana</h2>
+    ${weekTable(index, [meal], {print: true, filter: meal})}
+  </section>`)).join('');
 }
 
 $('#print').addEventListener('click', () => {

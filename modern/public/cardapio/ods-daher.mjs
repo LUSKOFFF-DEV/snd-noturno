@@ -1,4 +1,4 @@
-import {days, mealFields} from './generator.mjs?v=producao-2';
+import {days, mealFields, mealNames} from './generator.mjs?v=producao-2';
 
 const mime = 'application/vnd.oasis.opendocument.spreadsheet';
 const xmlStart = '<?xml version="1.0" encoding="UTF-8"?>';
@@ -9,7 +9,7 @@ const namespaces = `xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1
   xmlns:fo="urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0"`;
 const escapeXml = text => text.replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[char]));
 const covered = '<table:covered-table-cell/>';
-const row = cells => `<table:table-row>${cells}</table:table-row>`;
+const row = (cells, style = "AutoRow") => `<table:table-row table:style-name="${style}">${cells}</table:table-row>`;
 
 function cell(value, style, span = '') {
   return `<table:table-cell table:style-name="${style}" office:value-type="string" ${span}><text:p>${escapeXml(value)}</text:p></table:table-cell>`;
@@ -20,19 +20,18 @@ function sheet(menu, week) {
   const start = week * 14;
   let rows = row(cell(mealTitle, 'Title', 'table:number-columns-spanned="8"') + covered.repeat(7));
   const weekDays = days.map(day => cell(day.toLocaleUpperCase('pt-BR'), 'Header')).join('');
-  rows += row(cell('ALMOÇO', 'Section', 'table:number-rows-spanned="12"') + weekDays);
   for (const meal of ['almoco', 'jantar']) {
     const offset = meal === 'almoco' ? 0 : 1;
     const meals = days.map((_, day) => menu[start + day * 2 + offset]);
-    const layout = mealFields[meal];
-    const span = layout.reduce((count, field) => count + field.length, 0);
-    for (const [index, [label, ...keys]] of layout.entries()) {
-      const side = meal === 'jantar' && index === 0
-        ? cell('JANTAR', 'Section', `table:number-rows-spanned="${span}"`) : covered;
+    rows += row(cell(mealNames[meal].toLocaleUpperCase('pt-BR'), 'Section', 'table:number-columns-spanned="8"') +
+      covered.repeat(7), meal === 'jantar' ? 'TurnBreak' : 'AutoRow');
+    rows += row(cell('PREPARAÇÃO', 'Header') + weekDays);
+    for (const [label, ...keys] of mealFields[meal]) {
       const kind = keys[0] === 'cut' ? 'Cut' : keys[0] === 'soup' ? 'Soup' : '';
-      rows += row(side + days.map(() => cell(label.toLocaleUpperCase('pt-BR'), kind ? kind + 'Header' : 'Label')).join(''));
-      for (const key of keys) {
-        rows += row(covered + meals.map(entry => cell(entry[key], kind || (key === 'dish' ? 'Dish' : 'Text'))).join(''));
+      for (const [i, key] of keys.entries()) {
+        rows += row(cell(i === 0 ? (kind === 'Cut' ? label.toLocaleUpperCase('pt-BR') : label) : '', kind ? kind + 'Header' : 'Label') +
+          meals.map(entry => cell(entry[key].replace(/(\d) g\b/g, '$1\u00a0g'),
+            kind || (key === 'dish' ? 'Dish' : 'Text'))).join(''));
       }
     }
   }
@@ -53,7 +52,7 @@ function cellStyle(name, background, color, weight = 'normal', size = 10, extra 
 const styles = [
   cellStyle('Title', '#d10b15', '#ffffff', 'bold', 15),
   cellStyle('Header', '#e8e8ec', '#232328', 'bold', 10, 'fo:border-bottom="1.2pt solid #51515a"'),
-  cellStyle('Section', '#fff1f2', '#73121b', 'bold', 12, 'style:rotation-angle="90"', '1.2pt solid #73121b'),
+  cellStyle('Section', '#fff1f2', '#73121b', 'bold', 17, '', '1.2pt solid #73121b'),
   cellStyle('Label', '#f4f4f5', '#53535b', 'bold', 9),
   cellStyle('Text', '#ffffff', '#232328'),
   cellStyle('Dish', '#ffffff', '#232328', 'bold'),
@@ -72,7 +71,7 @@ const manifest = `${xmlStart}<manifest:manifest xmlns:manifest="urn:oasis:names:
 const printStyles = `${xmlStart}<office:document-styles ${namespaces} office:version="1.2">
   <office:automatic-styles><style:page-layout style:name="A4">
     <style:page-layout-properties fo:page-width="29.7cm" fo:page-height="21cm" style:print-orientation="landscape"
-      fo:margin="0.7cm" style:scale-to-X="1" style:scale-to-Y="1"/>
+      fo:margin="0.7cm" />
   </style:page-layout></office:automatic-styles>
   <office:master-styles><style:master-page style:name="Cardapio" style:page-layout-name="A4"/></office:master-styles>
 </office:document-styles>`;
@@ -134,14 +133,20 @@ export function menuToOds(menu) {
   const content = `${xmlStart}<office:document-content ${namespaces} office:version="1.2">
     <office:automatic-styles>
       ${styles}
+      <style:style style:name="AutoRow" style:family="table-row">
+        <style:table-row-properties style:use-optimal-row-height="true"/>
+      </style:style>
+      <style:style style:name="TurnBreak" style:family="table-row">
+        <style:table-row-properties style:use-optimal-row-height="true" fo:break-before="page"/>
+      </style:style>
       <style:style style:name="Week" style:family="table" style:master-page-name="Cardapio">
         <style:table-properties table:display="true" style:writing-mode="lr-tb"/>
       </style:style>
       <style:style style:name="SectionCol" style:family="table-column">
-        <style:table-column-properties style:column-width="0.86cm"/>
+        <style:table-column-properties style:column-width="4.04cm"/>
       </style:style>
       <style:style style:name="DayCol" style:family="table-column">
-        <style:table-column-properties style:column-width="3.8cm"/>
+        <style:table-column-properties style:column-width="3.35cm"/>
       </style:style>
     </office:automatic-styles>
     <office:body><office:spreadsheet>

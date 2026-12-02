@@ -92,7 +92,7 @@ h1, h2, h3, p { margin: 0; }
 .menu-grid thead button:hover { color: var(--brand); background: var(--brand-soft); text-decoration: underline; text-underline-offset: 3px; }
 .menu-grid .label-col { width: 160px; }
 .menu-grid .group th { background: var(--brand-soft); color: var(--brand-dark); border-top: 2px solid var(--brand);
-  border-left: 5px solid var(--brand); font-size: 1.04rem; font-weight: 850; letter-spacing: .05em;
+  border-left: 5px solid var(--brand); font-size: 1.42rem; font-weight: 850; letter-spacing: .09em; text-align: center;
   padding: 7px 10px; text-transform: uppercase; }
 .menu-grid .row-label { background: var(--surface-subtle); color: var(--muted); font-weight: 650; border-right-color: var(--line); }
 .menu-grid .dish td { font-weight: 690; color: var(--ink); font-size: .925rem; }
@@ -114,9 +114,10 @@ dialog::backdrop { background: #18181b66; }
 .guide-list li { padding-left: 2px; }
 .guide-list li + li { margin-top: 13px; }
 .day-detail { border: 1px solid var(--line); border-radius: 12px; margin-top: 17px; overflow: hidden; }
-.day-detail .detail-head { display: flex; align-items: center; justify-content: space-between; padding: 8px 13px; background: var(--brand-soft); gap: 10px; }
-.day-detail h3 { color: var(--brand-dark); font-size: 1rem; font-weight: 800; text-transform: uppercase; }
-.day-detail .quiet { min-height: 38px; color: var(--brand); }
+.day-detail .detail-head { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 8px 13px; background: var(--brand-soft); gap: 10px; }
+.day-detail h3 { color: var(--brand-dark); font-size: 1.16rem; font-weight: 850; text-align: center; text-transform: uppercase; }
+.day-detail h3 { grid-column: 2; }
+.day-detail .quiet { grid-column: 3; justify-self: end; min-height: 38px; color: var(--brand); }
 .day-detail dl { margin: 0; }
 .day-detail dl > div { display: grid; grid-template-columns: minmax(102px, 130px) 1fr; gap: 10px; padding: 8px 13px; border-top: 1px solid var(--line); font-size: .875rem; }
 .day-detail dt { color: var(--muted); font-weight: 650; }
@@ -174,28 +175,35 @@ dialog::backdrop { background: #18181b66; }
   .mobile-day-grid { grid-template-columns: 1fr; }
   dialog { padding: 15px; }
 }
-@page { size: A4 landscape; margin: 8mm; }
+@page { size: A4 landscape; margin: 10mm; }
 @media print {
   body { background: #fff; }
   .topbar, main, dialog { display: none !important; }
   #print-menu { display: block; }
   .print-week { break-after: page; }
   .print-week:last-child { break-after: auto; }
-  .print-week h2 { font-size: 15pt; margin: 0 0 4mm; }
+  .print-week h2 { font-size: 15pt; margin: 0 0 5mm; }
   .print-week .table-wrap { display: block; overflow: visible; }
-  .menu-grid .label-col { width: 28mm; }
-  .menu-grid th, .menu-grid td, .menu-grid .dish td { font-size: 8pt; line-height: 1.2; padding: 1.45mm 1.7mm; }
-  .menu-grid th, .menu-grid td { border: 1px solid #b8b8bf; }
-  .menu-grid { print-color-adjust: exact; }
-  .menu-grid thead th, .menu-grid thead th:not(:first-child) {
-    color: #17171b; text-align: center; font-size: 8.5pt; padding: 1.6mm 1mm;
+  #print-menu .menu-grid { width: 100%; print-color-adjust: exact; }
+  #print-menu .label-col { width: 15%; }
+  #print-menu .menu-grid th, #print-menu .menu-grid td {
+    border: 1px solid #9a9aa2; padding: 2.7mm 2.1mm; font-size: 10pt; line-height: 1.28;
+    white-space: normal; overflow-wrap: break-word; word-break: normal;
+  }
+  #print-menu .menu-grid th.row-label { overflow-wrap: normal; }
+  #print-menu .menu-grid thead th {
+    color: #17171b; text-align: center; font-size: 9.5pt; padding: 2.6mm 1mm;
     border-top: 1.2pt solid #51515a; border-bottom: 1.2pt solid #51515a;
   }
-  .menu-grid .group th { color: #73121b; border-top: 1.4pt solid #73121b; border-bottom: .8pt solid #73121b;
-    border-left: 3pt solid #73121b; font-size: 11pt; padding: 1.2mm 1.7mm; }
-  .menu-grid .cut th, .menu-grid .cut td { border-top: .85pt solid #6c5056; border-bottom: .85pt solid #6c5056; }
-  .menu-grid .cut th { color: #73121b; border-left: 2pt solid #73121b; }
-  .menu-grid tr { break-inside: avoid; }
+  #print-menu .menu-grid .group th {
+    text-align: center; color: #73121b; border-block: 1.4pt solid #73121b;
+    font-size: 18pt; padding: 3.2mm 2mm;
+  }
+  #print-menu .menu-grid .cut th, #print-menu .menu-grid .cut td {
+    border-block: 1pt solid #6c5056;
+  }
+  #print-menu .menu-grid .cut th { color: #73121b; border-left: 2pt solid #73121b; }
+  #print-menu .menu-grid tr { break-inside: avoid; }
 }
 
 .mode-switch {
@@ -318,4 +326,26 @@ dialog::backdrop { background: #18181b66; }
   .analysis-header, .analysis-content { padding: 8px 0; }
   .analysis-footer { padding: 0; }
   .analysis-card, .variety-grid { break-inside: avoid; }
+}
+
+.review-section, .analysis-content > .rotation-card { margin-bottom: 20px; }
+.review-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 10px; margin-top: 12px; }
+.review-card { background: var(--brand-subtle); border: 1px solid var(--brand-border); border-left: 4px solid var(--brand); border-radius: 9px; padding: 12px 14px; }
+.review-card p { font-size: .88rem; margin-top: 6px; }
+.review-card .review-count { color: var(--muted); margin-top: 2px; }
+.review-head { display: flex; gap: 8px; justify-content: space-between; align-items: start; }
+.review-head h4, .rotation-example h4 { margin: 0; font-size: .94rem; }
+.review-head > strong { white-space: nowrap; color: var(--brand-dark); font-size: 1.05rem; }
+.review-clear { margin-top: 9px; }
+.rotation-profile { display: flex; flex-wrap: wrap; gap: 10px; margin: 13px 0; }
+.rotation-profile > div { flex: 1 1 245px; border-radius: 6px; background: var(--surface-muted); padding: 8px 11px; }
+.rotation-profile span { display: block; font-size: .88rem; }
+.rotation-examples { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 9px; }
+.rotation-example { border: 1px solid var(--line); border-radius: 7px; padding: 10px; }
+.rotation-example p + p { margin-top: 6px; }
+.rotation-example p strong { color: var(--brand-dark); font-size: .88rem; }
+@media print {
+  .review-card, .rotation-example { break-inside: avoid; }
+  body.analysis-mode main { max-width: none; }
+  body.analysis-mode #analysis { overflow: visible; }
 }

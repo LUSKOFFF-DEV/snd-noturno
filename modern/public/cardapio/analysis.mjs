@@ -2,10 +2,11 @@ import {catalog} from './catalog.mjs?v=producao-2';
 import {days, familyNames, mealNames} from './generator.mjs?v=producao-2';
 
 const sideIngredients = {
+  Arroz: /\barroz\b/,
   Abóbora: /\babobora\b/,
   Abobrinha: /\babobrinha\b/,
   Banana: /\bbanana\b/,
-  Batata: /\bbatatas?(?![ -]doce\b)\b/,
+  Batata: /\bbatatas?(?![ -](?:doce|baroa)\b)\b/,
   'Batata-doce': /\bbatata[ -]doce\b/,
   'Batata-baroa': /\bbaroa\b/,
   Berinjela: /\bberinjela\b/,
@@ -16,7 +17,7 @@ const sideIngredients = {
   Ervilha: /\bervilhas?\b/,
   Inhame: /\binhame\b/,
   Mandioca: /\bmandioca\b/,
-  Massa: /\b(macarrao|espaguete)\b/,
+  Massa: /\b(macarrao|espaguete|massa|padre-nosso)\b/,
   Maxixe: /\bmaxixe\b/,
   Palmito: /\bpalmito\b/,
   Milho: /\b(milho|polenta|cuscuz)\b/,
@@ -31,8 +32,8 @@ const percent = new Intl.NumberFormat('pt-BR', {style: 'percent', maximumFractio
 const formatRate = (count, total) => total ? percent.format(count / total) : '—';
 const escape = value => String(value).replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 
-export function ingredientsOf(side) {
-  const text = plain(side);
+export function ingredientsOf(label = '') {
+  const text = plain(label ?? '');
   return Object.entries(sideIngredients).filter(([, pattern]) => pattern.test(text)).map(([name]) => name);
 }
 
@@ -99,8 +100,17 @@ export function auditMenu(menu, {week = null, meal = 'all'} = {}) {
     Math.floor(a.slot / 2) === Math.floor(b.slot / 2)) : [];
   const repeatFamily = (a, b) => a.row.ing === b.row.ing ? [familyNames[a.row.ing]] : [];
   const cutName = row => row.cut;
+  const sideRotation = rotation(successive, (a, b) =>
+    a.ingredients.length && b.ingredients.length ? a.ingredients.filter(ingredient => b.ingredients.includes(ingredient)) : null);
   return {
     meals: rows.length,
+    selectedMeal: meal,
+    successiveCount: successive.length,
+    reviews: reviewMenu(groupedMeals),
+    byMeal: groupedMeals.filter(group => group.length).map(group => ({
+      meal: group[0].row.meal, total: group.length,
+      families: distribution(group, row => [familyNames[row.ing]])
+    })),
     dish: preparationSummary(rows, 'dish'),
     side: preparationSummary(rows, 'side'),
     soup: preparationSummary(rows, 'soup'),
@@ -112,8 +122,7 @@ export function auditMenu(menu, {week = null, meal = 'all'} = {}) {
     rotationByDay: rotation(dailyPairs, repeatFamily),
     rotationByCut: rotation(successive, (a, b) =>
       cutName(a.row) === cutName(b.row) ? [cutName(a.row)] : []),
-    rotationBySide: rotation(successive, (a, b) =>
-      a.ingredients.length && b.ingredients.length ? a.ingredients.filter(ingredient => b.ingredients.includes(ingredient)) : null)
+    rotationBySide: sideRotation
   };
 }
 
@@ -143,14 +152,97 @@ function chart(title, series, total, description, kind) {
   </section>`;
 }
 
-function rotationRow(label, data) {
+const readableList = new Intl.ListFormat('pt-BR');
+const starches = new Set(['Arroz', 'Batata', 'Batata-doce', 'Batata-baroa', 'Inhame', 'Mandioca', 'Massa', 'Milho']);
+const withSauce = value => /\b(?:molho|creme|sugo|pomodoro|fricasse|estrogonofe)\b/.test(plain(value));
+
+function reviewMenu(groups) {
+  const reviews = [];
+  const rows = groups.flat().sort((a, b) => a.slot - b.slot);
+  const overlaps = [];
+  const stacked = [];
+  for (const entry of rows) {
+    const {row, ingredients} = entry;
+    const parts = [['no prato', ingredientsOf(row.dish)], ['na guarnição', ingredients], ['na sopa', ingredientsOf(row.soup)]];
+    const repeated = [...new Set(parts.flatMap(([, values]) => values))].flatMap(ingredient => {
+      const matches = parts.filter(([, values]) => values.includes(ingredient)).map(([label]) => label);
+      return matches.length > 1 ? [`${ingredient} ${readableList.format(matches)}`] : [];
+    });
+    if (repeated.length) overlaps.push({entry, lines: repeated});
+    const sides = ingredients.filter(value => starches.has(value));
+    const soups = parts[2][1].filter(value => starches.has(value));
+    if (row.meal === 'jantar' && /\barroz\b/.test(plain(row.rice ?? '')) && sides.length && soups.length) {
+      stacked.push({entry, lines: [`Guarnição com ${sides.join(', ')} · sopa com ${soups.join(', ')} · arroz no acompanhamento`]});
+    }
+  }
+  if (overlaps.length) reviews.push({
+    title: 'Ingrediente repetido na mesma refeição', count: overlaps.length,
+    action: 'Confira as combinações abaixo. Quando a repetição for confirmada na ficha técnica, revise primeiro a guarnição ou a sopa.',
+    cases: overlaps
+  });
+  if (stacked.length) reviews.push({
+    title: 'Jantar com arroz e outras duas bases amiláceas', count: stacked.length,
+    action: 'Há uma base amilácea na guarnição e outra na sopa, além do arroz. Confira a porção nas fichas e avalie uma guarnição de hortaliças se quiser variar a composição.',
+    cases: stacked
+  });
+
+  for (const group of groups.filter(g => g.length >= 4)) {
+    const shift = mealNames[group[0].row.meal];
+    const [family] = distribution(group, row => [familyNames[row.ing]]);
+    if (family.count > group.length / 2) {
+      reviews.push({
+        title: `${family.label} predomina no ${shift.toLowerCase()}`, count: family.count, total: group.length,
+        action: 'Confira se essa concentração é intencional no turno. Use a distribuição por refeição para comparar o almoço com o jantar.',
+        cases: group.filter(({row}) => familyNames[row.ing] === family.label).map(entry => ({entry, lines: [entry.row.dish]}))
+      });
+    }
+    const sauces = group.filter(({row}) => withSauce(row.dish));
+    if (group.length >= 5 && sauces.length / group.length >= 0.6) {
+      reviews.push({
+        title: `Predomínio de molhos ou cremes no ${shift.toLowerCase()}`, count: sauces.length, total: group.length,
+        action: 'A indicação vem do nome dos pratos. Confira as fichas e avalie alternar algumas dessas ofertas com opções assadas ou grelhadas da mesma família.',
+        cases: sauces.map(entry => ({entry, lines: [entry.row.dish]}))
+      });
+    }
+    const [base] = distribution(group, (_, ingredients) => ingredients);
+    if (base && base.count >= 3 && base.count / group.length >= 1 / 3) {
+      reviews.push({
+        title: `${base.label} frequente nas guarnições do ${shift.toLowerCase()}`, count: base.count, total: group.length,
+        action: 'As receitas podem ter nomes diferentes e repetir o mesmo ingrediente. Confira os dias e avalie trocar a base de algumas guarnições.',
+        cases: group.filter(({ingredients}) => ingredients.includes(base.label)).map(entry => ({entry, lines: [entry.row.side]}))
+      });
+    }
+  }
+  return reviews;
+}
+
+function reviewMarkup(reviews) {
+  if (!reviews.length) return '<p class="review-clear">O recorte não apresentou os sinais de revisão verificados pelo painel.</p>';
+  return `<div class="review-grid">${reviews.map(({title, count, total, action, cases}) => `<article class="review-card">
+    <div class="review-head"><h4>${escape(title)}</h4><strong>${count}${total ? `/${total}` : ''}</strong></div>
+    <p class="review-count">${count} ${count === 1 ? 'refeição' : 'refeições'}${total ? ` de ${total} no turno` : ' no recorte'}</p>
+    <p>${escape(action)}</p>
+    <details class="analysis-details"><summary>Ver dias e preparações</summary>
+      <ul>${cases.map(({entry, lines}) => `<li><strong>${occurrence(entry)}</strong><br>${lines.map(escape).join('<br>')}</li>`).join('')}</ul>
+    </details>
+  </article>`).join('')}</div>`;
+}
+
+function rotationRow(label, hint, data) {
   const detail = data.matches.length
-    ? `<details class="analysis-details"><summary>${data.matches.length} ${data.matches.length === 1 ? 'repetição' : 'repetições'}</summary>
+    ? `<details class="analysis-details"><summary>Ver onde repetiu</summary>
       <ul>${data.matches.map(({first, second, labels}) =>
         `<li><strong>${escape(labels.join(', '))}</strong><br>${occurrence(first)} e ${occurrence(second)}</li>`).join('')}</ul></details>`
     : '';
-  return `<div class="rotation-row"><dt>${label}</dt><dd><strong>${formatRate(data.changed, data.total)}</strong>
-    <span>${data.total ? `${data.changed} de ${data.total}` : 'Sem pares avaliáveis'}</span></dd>${detail ? `<dd class="rotation-detail">${detail}</dd>` : ''}</div>`;
+  const result = data.total
+    ? `Mudou em ${data.changed} de ${data.total} comparações · ${data.matches.length} ${data.matches.length === 1 ? 'repetição' : 'repetições'}`
+    : 'Sem comparações suficientes neste recorte';
+  return `<div class="rotation-example"><h4>${label}</h4><p class="analysis-note">${hint}</p><p><strong>${result}</strong></p>${detail}</div>`;
+}
+
+function shiftSummary(groups) {
+  return `<div class="rotation-profile">${groups.map(({meal, total, families}) => `<div><strong>${mealNames[meal]}</strong>
+    <span>${families.map(({label, count}) => `${count} ${escape(label.toLocaleLowerCase('pt-BR'))}`).join(' · ')} / ${total} refeições</span></div>`).join('')}</div>`;
 }
 
 export function analysisMarkup(data) {
@@ -161,6 +253,28 @@ export function analysisMarkup(data) {
       <ul>${group.occurrences.map(item => `<li>${occurrence(item)}</li>`).join('')}</ul></li>`)).join('');
   const unspecified = data.unspecified.length;
   return `<div class="analysis-content">
+    <section class="review-section" aria-labelledby="review-heading">
+      <h3 id="review-heading" class="analysis-section-heading">Pontos para revisar</h3>
+      <p class="analysis-note">A análise lê os nomes das preparações. Os alertas orientam a conferência das fichas técnicas, das porções e da composição da refeição.</p>
+      ${reviewMarkup(data.reviews)}
+    </section>
+    <section class="analysis-card rotation-card" aria-labelledby="rotation-heading">
+      <h3 id="rotation-heading">Como as opções se alternam</h3>
+      <p class="analysis-note">Cada comparação responde a uma pergunta. Uma receita pode aparecer só uma vez e, ainda assim, repetir o corte ou o ingrediente em outros dias.</p>
+      ${shiftSummary(data.byMeal)}
+      <div class="rotation-examples">
+        ${data.selectedMeal === 'all' ? rotationRow('Almoço × jantar no mesmo dia',
+          'Exemplo: segunda no almoço e segunda no jantar. Compara a família da proteína.', data.rotationByDay) : ''}
+        ${rotationRow('Dias seguidos no mesmo turno',
+          'Exemplo: almoço de segunda e almoço de terça. O jantar é comparado separadamente, quando incluído no filtro.', data.rotationByMeal)}
+        ${rotationRow('Cortes entre refeições seguidas',
+          data.selectedMeal === 'all' ? 'Segue a ordem do serviço, do almoço para o jantar e do jantar para o almoço seguinte.' :
+            'Compara o corte com o do próximo dia deste turno.', data.rotationByCut)}
+        ${rotationRow('Ingredientes das guarnições em sequência',
+          `Compara a próxima refeição exibida. ${data.successiveCount - data.rotationBySide.total} comparações ficaram sem classificação por falta de ingrediente identificado em um dos itens.`,
+          data.rotationBySide)}
+      </div>
+    </section>
     <section aria-labelledby="variety-heading">
       <h3 id="variety-heading" class="analysis-section-heading">Variedade das preparações</h3>
       <dl class="variety-grid">
@@ -178,15 +292,7 @@ export function analysisMarkup(data) {
       <div class="analysis-column">
         ${chart('Ingredientes das guarnições', data.ingredients, data.side.total,
           'Frequência nas guarnições. Uma preparação pode entrar em mais de um grupo.', 'side-chart')}
-        <section class="analysis-card rotation-card">
-        <h3>Rotatividade</h3><p class="analysis-note">Percentual de pares diferentes dentro do período selecionado.</p>
-        <dl class="rotation-list">
-          ${data.rotationByDay.total ? rotationRow('Proteínas diferentes no mesmo dia', data.rotationByDay) : ''}
-          ${rotationRow('Proteínas diferentes em almoços ou jantares seguidos', data.rotationByMeal)}
-          ${rotationRow('Cortes diferentes em refeições seguidas', data.rotationByCut)}
-          ${rotationRow('Guarnições sem ingrediente em comum em refeições seguidas', data.rotationBySide)}
-        </dl>
-        </section>
+
       </div>
     </div>
     ${unspecified ? `<details class="analysis-details unidentified"><summary>${unspecified} ${unspecified === 1 ? 'guarnição sem ingrediente-base identificado' : 'guarnições sem ingrediente-base identificado'}</summary>
