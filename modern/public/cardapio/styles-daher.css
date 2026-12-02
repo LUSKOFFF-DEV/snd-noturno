@@ -180,8 +180,8 @@ dialog::backdrop { background: #18181b66; }
   body { background: #fff; }
   .topbar, main, dialog { display: none !important; }
   #print-menu { display: block; }
-  .print-week { break-after: page; }
-  .print-week:last-child { break-after: auto; }
+  .print-week { break-inside: avoid-page; }
+  .print-week + .print-week { break-before: page; }
   .print-week h2 { font-size: 15pt; margin: 0 0 5mm; }
   .print-week .table-wrap { display: block; overflow: visible; }
   #print-menu .menu-grid { width: 100%; print-color-adjust: exact; }

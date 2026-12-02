@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {spawnSync} from 'node:child_process';
 
 export async function verifyMenuPrint(browser) {
   const page = await browser.newPage({viewport: {width: 1040, height: 750}});
@@ -35,6 +36,7 @@ export async function verifyMenuPrint(browser) {
         const clipped = [...el.querySelectorAll('th, td')].filter(cell => cell.scrollWidth > cell.clientWidth + 1);
         return {turns: turns.length, titles: turns.map(turn => turn.querySelector('.group th').textContent),
           center: turns.every(turn => getComputedStyle(turn.querySelector('.group th')).textAlign === 'center'),
+          heights: turns.map(turn => Math.round(turn.getBoundingClientRect().height)),
           clipped: clipped.map(cell => cell.textContent)};
       });
       assert.equal(metrics.turns, 8);
@@ -42,7 +44,17 @@ export async function verifyMenuPrint(browser) {
       assert.equal(metrics.center, true);
       assert.deepEqual(metrics.clipped, []);
       const pdf = await page.pdf({preferCSSPageSize: true, printBackground: false});
-      assert.equal((pdf.toString('latin1').match(/\/Type\s*\/Page\b/g) ?? []).length, 8);
+      const pages = (pdf.toString('latin1').match(/\/Type\s*\/Page\b/g) ?? []).length;
+      console.log('Cardápio impressão', {longest, pages, heights: metrics.heights});
+      const pdfText = spawnSync('pdftotext', ['-layout', '-', '-'], {input: pdf, encoding: 'utf8'});
+      if (pdfText.status === 0) {
+        const renderedPages = pdfText.stdout.split('\f').slice(0, pages);
+        console.log('Cardápio títulos impressos', renderedPages.map(text => text.trim().split('\n')[0]));
+        assert.equal(renderedPages.filter(text => /\bALMOÇO\b/.test(text)).length, 4);
+        assert.equal(renderedPages.filter(text => /\bJANTAR\b/.test(text)).length, 4);
+        assert(renderedPages.every(text => text.trim()), 'Página em branco na impressão');
+      }
+      assert.equal(pages, 8, longest ? 'Descrições longas' : 'Ciclo gerado');
       await page.emulateMedia({media: 'screen'});
     }
 
