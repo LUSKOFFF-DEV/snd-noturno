@@ -378,3 +378,9 @@ dialog::backdrop { background: #18181b66; }
   .sauces-table :is(th, td) { border: .7pt solid #a2a2a9; padding: 1mm 1.5mm; }
   .sauces-table tr { break-inside: avoid; }
 }
+
+#day-dialog[open] { display: flex; flex-direction: column; overflow: hidden; height: min(680px, calc(100dvh - 32px)); max-height: calc(100dvh - 32px); }
+#day-actions { display: flex; flex-wrap: wrap; gap: 7px; padding-top: 8px; }
+#day-feedback { color: var(--brand-dark); font-size: .875rem; min-height: 1.35em; margin-top: 4px; }
+#day-content { min-height: 0; overflow: auto; overflow-anchor: none; }
+#day-content .detail-head { display: block; }

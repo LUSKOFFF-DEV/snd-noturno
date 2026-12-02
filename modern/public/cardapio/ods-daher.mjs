@@ -185,7 +185,7 @@ export function menuToOds(menu) {
 export function fruitCycleToOds(weeks, weekdays) {
   const fruitCell = (value, style) => `<table:table-cell table:style-name="${style}" office:value-type="string">
     ${value.split('\n').map(line => `<text:p>${escapeXml(line)}</text:p>`).join('')}</table:table-cell>`;
-  const sheets = weeks.map(({week, source, sections}) => {
+  const sheets = weeks.map(({week, sections}) => {
     const title = `CARDÁPIO DE FRUTAS – ${week}ª semana`;
     const rows = sections.map(({title: sectionTitle, rows: offers, notes}, index) =>
       row(mergedCell(title, 'Title', 8), index ? 'TurnBreak' : 'AutoRow') +
@@ -194,8 +194,7 @@ export function fruitCycleToOds(weeks, weekdays) {
         weekdays.map(day => fruitCell(day.toLocaleUpperCase('pt-BR'), 'Header')).join('')) +
       offers.map(([diet, values, review]) => row(fruitCell(diet, 'Label') +
         values.map(value => fruitCell(value || (review ? 'Conferir' : 'Sem registro'), 'FruitText')).join(''))).join('') +
-      [...notes, ...offers.filter(offer => offer[2]).map(([diet, , review]) => diet + '. ' + review),
-        `Modelo da planilha: ${source}.`].map(note => row(mergedCell(note, 'SauceText', 8))).join('')
+      [...notes, ...offers.filter(offer => offer[2]).map(([diet, , review]) => diet + '. ' + review)].map(note => row(mergedCell(note, 'SauceText', 8))).join('')
     ).join('');
     return `<table:table table:name="Semana ${week}" table:style-name="Week">
       <table:table-column table:style-name="SectionCol"/>
@@ -203,3 +202,4 @@ export function fruitCycleToOds(weeks, weekdays) {
   });
   return workbookToOds(sheets, cellStyle('FruitText', '#ffffff', '#232328', 'normal', 8.5, '', undefined, 'start'));
 }
+

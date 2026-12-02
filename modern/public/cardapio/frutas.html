@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#ffffff">
   <meta name="description" content="Planejamento de frutas por semana, refeição e dieta do Serviço de Nutrição e Dietética.">
-  <link rel="stylesheet" href="styles-daher.css?v=molhos-1">
-  <link rel="stylesheet" href="frutas.css?v=1">
+  <link rel="stylesheet" href="styles-daher.css?v=navegacao-1">
+  <link rel="stylesheet" href="frutas.css?v=2">
   <title>Cardápio de Frutas • SND</title>
 </head>
 <body>
@@ -20,49 +20,63 @@
     </div>
   </header>
   <main class="shell">
-    <section class="intro">
+    <section class="intro fruit-intro">
       <div class="intro-copy">
         <p class="kicker">Planejamento de produção</p>
         <h1>Cardápio de Frutas</h1>
-        <p>Quatro semanas de frutas por refeição e dieta, com base nas planilhas do SND.</p>
-      </div>
-      <div class="actions">
-        <button class="primary" id="generate" type="button"><i class="icon refresh" aria-hidden="true"></i> Gerar novo ciclo</button>
-        <button class="secondary" id="export" type="button"><i class="icon download" aria-hidden="true"></i> Baixar planilha ODS</button>
       </div>
     </section>
-    <nav class="mode-switch" aria-label="Visualização de frutas">
-      <button type="button" data-mode="menu" aria-controls="planner" aria-pressed="true">Cardápio</button>
-      <button type="button" data-mode="analysis" aria-controls="analysis" aria-pressed="false">Análise do ciclo</button>
-    </nav>
-    <section class="planner" id="planner" aria-label="Frutas por semana">
-      <div class="planner-top fruit-planner-top">
-        <nav class="week-tabs" aria-label="Selecionar semana" id="weeks">
-          <button type="button" data-week="0" aria-current="true">Semana 1</button>
-          <button type="button" data-week="1">Semana 2</button>
-          <button type="button" data-week="2">Semana 3</button>
-          <button type="button" data-week="3">Semana 4</button>
+    <div class="fruit-toolbar" aria-label="Navegação e troca do cardápio">
+      <div class="fruit-toolbar-row">
+        <nav class="mode-switch" aria-label="Visualização de frutas">
+          <button type="button" data-mode="menu" aria-controls="planner" aria-pressed="true">Cardápio</button>
+          <button type="button" data-mode="analysis" aria-controls="analysis" aria-pressed="false">Análise do ciclo</button>
         </nav>
-        <div class="planner-tools fruit-print-tools">
+        <div class="fruit-cycle-actions">
+          <button class="secondary" id="undo" type="button" hidden>Desfazer</button>
+          <button class="secondary" id="generate" type="button">Gerar novo ciclo</button>
+        </div>
+      </div>
+      <div id="menu-controls">
+        <div class="fruit-toolbar-row">
+          <nav class="week-tabs" aria-label="Selecionar semana" id="weeks">
+            <button type="button" data-week="0" aria-current="true">Semana 1</button>
+            <button type="button" data-week="1">Semana 2</button>
+            <button type="button" data-week="2">Semana 3</button>
+            <button type="button" data-week="3">Semana 4</button>
+          </nav>
+          <button class="primary" id="replace-week" type="button"><i class="icon refresh" aria-hidden="true"></i> Trocar esta semana</button>
+        </div>
+        <div class="fruit-controls">
+          <label>Refeição <select id="menu-meal">
+            <option value="all">Todas</option>
+            <option value="0">Café da manhã</option>
+            <option value="1">Jantar</option>
+            <option value="2">Almoço/colação</option>
+          </select></label>
+          <label>Dieta ou opção <select id="menu-diet"></select></label>
+          <label>Dia <select id="menu-day"></select></label>
+        </div>
+      </div>
+    </div>
+    <section class="planner fruit-overview" id="cycle-overview" aria-labelledby="cycle-title">
+      <div class="fruit-overview-header">
+        <div><h2 id="cycle-title">Resumo das quatro semanas</h2><p id="cycle-scope"></p></div>
+        <button class="secondary" type="button" id="open-analysis">Ver análise de frutas</button>
+      </div>
+      <div id="cycle-numbers"></div>
+    </section>
+    <section class="planner" id="planner" aria-label="Frutas por semana">
+      <div class="week-meta fruit-menu-header">
+        <h2 id="week-title"></h2>
+        <div class="fruit-output">
           <label class="fruit-sr-only" for="print-period">Período da impressão</label>
           <select id="print-period">
             <option value="all">Ciclo completo</option>
             <option value="week">Semana atual</option>
           </select>
           <button type="button" class="quiet" id="print"><i class="icon print" aria-hidden="true"></i> Imprimir</button>
-        </div>
-      </div>
-      <div class="week-meta fruit-meta">
-        <div><h2 id="week-title"></h2><p id="week-summary"></p></div>
-        <div class="fruit-controls">
-          <label>Modelo da planilha <select id="source"></select></label>
-          <label>Refeição <select id="menu-meal">
-            <option value="all">Todas as refeições</option>
-            <option value="0">Café da manhã</option>
-            <option value="1">Jantar</option>
-            <option value="2">Almoço/colação</option>
-          </select></label>
-          <label>Dieta <select id="menu-diet"></select></label>
+          <button type="button" class="quiet" id="export"><i class="icon download" aria-hidden="true"></i> Baixar ODS</button>
         </div>
       </div>
       <div id="fruit-menu"></div>
@@ -93,10 +107,11 @@
       </div>
       <div id="fruit-analysis"></div>
     </section>
-    <p class="app-note">As linhas para conferência ficam sinalizadas no cardápio, na impressão e na planilha. Use o modelo e a ficha técnica do SND para conferi-las antes da produção.</p>
-    <p class="fruit-sr-only" id="fruit-status" role="status"></p>
+    <p class="app-note">As linhas para conferência ficam sinalizadas no cardápio, na impressão e na planilha. Confira a ficha técnica do SND antes da produção.</p>
+    <p class="toast" id="fruit-status" role="status" hidden></p>
   </main>
   <div id="fruit-print"></div>
-  <script type="module" src="frutas.mjs?v=1"></script>
+  <script type="module" src="frutas.mjs?v=2"></script>
 </body>
 </html>
+

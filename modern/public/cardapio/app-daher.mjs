@@ -105,10 +105,14 @@ function mealDetail(entry, slot, origin = false) {
     </ul></details>`;
   }
   return `<section class="day-detail">
-    <div class="detail-head"><h3>${mealNames[entry.meal]}</h3><button class="quiet" type="button" data-replace="${slot}"
-      aria-label="Trocar ${mealNames[entry.meal].toLowerCase()}">${icon('refresh')} Trocar</button></div>
+    <div class="detail-head"><h3>${mealNames[entry.meal]}</h3>${origin ? '' : replaceButton(slot, 'quiet', 'Trocar')}</div>
     <dl>${rows}</dl><p class="day-status" data-slot-status="${slot}" hidden></p>${sources}
   </section>`;
+}
+
+function replaceButton(slot, style, label) {
+  const action = `Trocar ${mealNames[menu[slot].meal].toLowerCase()}`;
+  return `<button class="${style}" type="button" data-replace="${slot}" aria-label="${action}">${icon('refresh')} ${label ?? action}</button>`;
 }
 
 function mobileMenu(index, meals, openDays) {
@@ -167,13 +171,19 @@ function render({keepOpen = false} = {}) {
   $('#cycle-summary').innerHTML = `${icon('check')} <span>56 pratos principais, 56 guarnições e 28 sopas diferentes no ciclo.</span>`;
 }
 
-function renderDay(focusSlot) {
+function renderDay(opening = false) {
   const slot = week * 14 + selectedDay * 2;
   const meals = view === 'all' ? [slot, slot + 1] : [slot + Number(view === 'jantar')];
-  $('#day-week').textContent = `Semana ${week + 1}`;
-  $('#day-heading').textContent = days[selectedDay];
-  $('#day-content').innerHTML = meals.map(index => mealDetail(menu[index], index, true)).join('');
-  if (focusSlot !== undefined) $('#day-content').querySelector(`[data-replace="${focusSlot}"]`)?.focus();
+  const content = $('#day-content');
+  const scrollTop = opening ? 0 : content.scrollTop;
+  if (opening) {
+    $('#day-week').textContent = `Semana ${week + 1}`;
+    $('#day-heading').textContent = days[selectedDay];
+    $('#day-actions').innerHTML = meals.map(index => replaceButton(index, 'secondary')).join('');
+    $('#day-feedback').textContent = '';
+  }
+  content.innerHTML = meals.map(index => mealDetail(menu[index], index, true)).join('');
+  content.scrollTop = scrollTop;
 }
 
 $('#weeks').innerHTML = [0, 1, 2, 3].map(index => `<button type="button" data-week="${index}">Semana ${index + 1}</button>`).join('');
@@ -243,7 +253,7 @@ $('#menu').addEventListener('click', event => {
   if (!day) return;
   selectedDay = Number(day.dataset.openDay);
   openerDay = selectedDay;
-  renderDay();
+  renderDay(true);
   $('#day-dialog').showModal();
 });
 
@@ -251,21 +261,30 @@ document.addEventListener('click', event => {
   const button = event.target.closest('[data-replace]');
   if (!button) return;
   const slot = Number(button.dataset.replace);
+  const dialogOpen = $('#day-dialog').open;
+  const oldTop = button.getBoundingClientRect().top;
   const next = replaceMeal(menu, slot);
   if (!next || !validate(next)) {
-    const status = button.closest('.day-detail').querySelector('[data-slot-status]');
+    const status = dialogOpen ? $('#day-feedback') : button.closest('.day-detail').querySelector('[data-slot-status]');
     status.hidden = false;
     status.setAttribute('role', 'status');
-    status.textContent = 'Não há outra combinação disponível sem repetição neste ciclo.';
+    status.textContent = 'Sem outra combinação disponível dentro dos critérios do ciclo.';
     return;
   }
   previous = {menu, week};
   menu = next;
   const saved = save();
   render({keepOpen: true});
-  if ($('#day-dialog').open) renderDay(slot);
-  else $('#menu').querySelector(`[data-replace="${slot}"]`)?.focus();
-  message(saved ? 'Refeição atualizada.' : 'Refeição atualizada. O navegador não conseguiu salvá-la.');
+  const feedback = saved ? 'Refeição atualizada.' : 'Refeição atualizada. O navegador não conseguiu salvá-la.';
+  if (dialogOpen) {
+    renderDay();
+    $('#day-feedback').textContent = feedback;
+  } else {
+    const updated = $('#menu').querySelector(`[data-replace="${slot}"]`);
+    updated?.focus({preventScroll: true});
+    if (updated) window.scrollBy({top: updated.getBoundingClientRect().top - oldTop, behavior: 'instant'});
+    message(feedback);
+  }
 });
 
 $('#open-guide').addEventListener('click', () => $('#guide').showModal());
@@ -273,7 +292,7 @@ for (const dialog of document.querySelectorAll('dialog')) {
   dialog.querySelector('.close').addEventListener('click', () => dialog.close());
 }
 $('#day-dialog').addEventListener('close', () => {
-  if (openerDay !== null) $('#menu').querySelector(`[data-open-day="${openerDay}"]`)?.focus();
+  if (openerDay !== null) $('#menu').querySelector(`[data-open-day="${openerDay}"]`)?.focus({preventScroll: true});
 });
 
 $('#export').addEventListener('click', () => {

@@ -71,6 +71,16 @@ export async function verifyMenuPrint(browser) {
       await page.emulateMedia({media: 'screen'});
     }
 
+    await page.locator('#menu [data-open-day]').first().click();
+    const action = page.getByRole('button', {name: 'Trocar jantar', exact: true});
+    await action.waitFor();
+    await page.locator('#day-content').evaluate(el => { el.scrollTop = el.scrollHeight; });
+    const actionBefore = await action.boundingBox();
+    await action.click();
+    await page.locator('#day-feedback').filter({hasText: /atualizada|Sem outra/}).waitFor();
+    assert.equal((await action.boundingBox()).y, actionBefore.y);
+    await page.locator('#day-dialog .close').click();
+
     await page.locator('[data-mode="analysis"]').click();
     await page.getByRole('heading', {name:'Pontos para revisar'}).waitFor();
     await page.getByRole('heading', {name:'Como as opções se alternam'}).waitFor();
@@ -96,52 +106,92 @@ export async function verifyFruitPrint(browser) {
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
     assert.equal(await page.locator('#fruit-menu table thead th').first().textContent(), 'Dieta');
 
-    await page.locator('[data-mode="analysis"]').click();
+    const quantity = /\b\d+(?:[.,]\d+)?\s*g\b/i;
+    const storageKey = 'cardapio-snd:frutas:1';
+    assert.doesNotMatch(await page.locator('#fruit-menu').innerText(), quantity);
+    assert.equal(await page.getByText('Modelo da planilha', {exact: true}).count(), 0);
+    await page.getByRole('heading', {name: 'Resumo das quatro semanas'}).waitFor();
+    await page.getByRole('button', {name: 'Ver análise de frutas'}).click();
     await page.getByRole('heading', {name: 'Incidência por fruta'}).waitFor();
+    await page.getByRole('heading', {name: 'Variedade por semana'}).waitFor();
     assert.equal(await page.locator('#analysis-diet').inputValue(), '7 - Normal');
     assert(await page.locator('.fruit-chart meter').count() > 4);
     await page.locator('#analysis-diet').selectOption('7C');
     await page.getByText('Preparo a conferir.', {exact: true}).waitFor();
 
+    const checks = await page.evaluate(async () => {
+      const {analyze, createCycle, fruitFamilies, normal} = await import('/cardapio/frutas-analise.mjs?v=2');
+      const fixture = [
+        {week: 1, meals: [[[normal, ['', '', '', '', '', 'Banana-prata', 'Banana-maçã']]]]},
+        {week: 2, meals: [[[normal, ['Banana', '', 'Banana', '', '', '', '']]]]}
+      ];
+      const results = analyze(fixture, normal, 0);
+      return {
+        fruit: fruitFamilies('Banana-maçã e maçã'),
+        acrossWeeks: results.repeats.some(pair => pair.gap === 1 &&
+          pair.before.startsWith('Semana 1') && pair.where.startsWith('Semana 2')),
+        shortAcrossGap: results.repeats.some(pair => pair.gap === 2),
+        initialAdjacent: [0, 1].flatMap(meal => analyze(createCycle(), normal, meal).repeats).filter(pair => pair.gap === 1).length
+      };
+    });
+    assert.deepEqual(checks, {fruit: ['Banana', 'Maçã'], acrossWeeks: true, shortAcrossGap: true, initialAdjacent: 0});
+
     await page.locator('[data-mode="menu"]').click();
-    await page.locator('[data-week="1"]').click();
-    await page.locator('#source').selectOption('Segunda semana');
-    await page.locator('#menu-meal').selectOption('0');
-    await page.locator('#menu-diet').selectOption('DM/CG');
-    assert.equal(await page.locator('#fruit-menu tbody td').count(), 7);
-    assert.equal(await page.locator('#fruit-menu tbody td').nth(2).textContent(), 'Uva Rubi');
+    const saved = ['Primeira semana', 'Segunda semana', 'Terceira semana', 'CARPÁDIO 4° SEMANA(1)'];
+    await page.evaluate(({storageKey, saved}) => localStorage.setItem(storageKey, JSON.stringify(saved)), {storageKey, saved});
     await page.reload();
     await page.locator('[data-week="1"]').click();
-    assert.equal(await page.locator('#source').inputValue(), 'Segunda semana');
+    await page.locator('#menu-meal').selectOption('0');
+    await page.locator('#menu-diet').selectOption('DM/CG');
+    await page.locator('#menu-day').selectOption('Quarta-feira');
+    assert.equal(await page.locator('#fruit-menu tbody td').count(), 1);
+    assert.equal(await page.locator('#fruit-menu tbody td').textContent(), 'Uva Rubi');
+    await page.locator('#menu-diet').selectOption('all');
+    await page.locator('#menu-day').selectOption('all');
+    await page.evaluate(() => window.scrollTo(0, 650));
+    const replace = page.getByRole('button', {name: 'Trocar esta semana'});
+    const before = await replace.boundingBox();
+    await replace.click();
+    await page.getByText('Semana 2 atualizada.', {exact: true}).waitFor();
+    const updated = await page.evaluate(key => JSON.parse(localStorage.getItem(key)), storageKey);
+    assert.notEqual(updated[1], saved[1]);
+    for (const index of [0, 2, 3]) assert.equal(updated[index], saved[index]);
+    assert.equal((await replace.boundingBox()).y, before.y);
+    assert.equal(await page.locator('#menu-meal').inputValue(), '0');
+    await page.locator('#undo').click();
+    assert.deepEqual(await page.evaluate(key => JSON.parse(localStorage.getItem(key)), storageKey), saved);
     await page.locator('#generate').click();
-    assert.notEqual(await page.locator('#source').inputValue(), 'Segunda semana');
+    assert.notDeepEqual(await page.evaluate(key => JSON.parse(localStorage.getItem(key)), storageKey), saved);
 
     const downloadPromise = page.waitForEvent('download');
-    await page.getByRole('button', {name: 'Baixar planilha ODS'}).click();
+    await page.getByRole('button', {name: 'Baixar ODS'}).click();
     const download = await downloadPromise;
     assert.equal(download.suggestedFilename(), 'Cardapio_Frutas_SND.ods');
     const {readFile} = await import('node:fs/promises');
     const ods = await readFile(await download.path());
+    const xml = ods.toString('utf8');
     assert.equal(ods.readUInt32LE(0), 0x04034b50);
-    assert.match(ods.toString('utf8'), /application\/vnd.oasis.opendocument.spreadsheet/);
-    assert.equal((ods.toString('utf8').match(/<table:table table:name="Semana [1-4]"/g) ?? []).length, 4);
+    assert.match(xml, /application\/vnd.oasis.opendocument.spreadsheet/);
+    assert.equal((xml.match(/<table:table table:name="Semana [1-4]"/g) ?? []).length, 4);
+    assert.doesNotMatch(xml, quantity);
+    assert.doesNotMatch(xml, /Modelo da planilha/);
 
-    await page.locator('[data-week="0"]').click();
-    await page.locator('#source').selectOption('Primeira semana');
-    await page.locator('[data-week="2"]').click();
-    await page.locator('#source').selectOption('Terceira semana');
+    await page.evaluate(({storageKey, saved}) => localStorage.setItem(storageKey, JSON.stringify(saved)), {storageKey, saved});
+    await page.reload();
     await page.locator('[data-week="3"]').click();
-    await page.locator('#source').selectOption('CARPÁDIO 4° SEMANA(1)');
     for (const period of ['all', 'week']) {
       await page.locator('#print-period').selectOption(period);
       await page.emulateMedia({media: 'print'});
       const layout = await page.locator('#fruit-print').evaluate(el => ({
         pages: el.querySelectorAll('.fruit-print-page').length,
+        text: el.textContent,
         clipped: Array.from(el.querySelectorAll('th, td')).filter(cell => cell.scrollWidth > cell.clientWidth + 1)
           .map(cell => cell.textContent),
         centered: [...el.querySelectorAll('.fruit-section-title')].every(node => getComputedStyle(node).textAlign === 'center')
       }));
       assert(layout.centered);
+      assert.doesNotMatch(layout.text, quantity);
+      assert.doesNotMatch(layout.text, /Modelo da planilha/);
       assert.deepEqual(layout.clipped, []);
       assert(period === 'all' ? layout.pages >= 9 : layout.pages === 3);
       const pdf = await page.pdf({preferCSSPageSize: true, printBackground: false});
@@ -161,3 +211,4 @@ export async function verifyFruitPrint(browser) {
     await page.close();
   }
 }
+
