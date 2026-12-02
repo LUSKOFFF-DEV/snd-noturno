@@ -138,3 +138,5 @@ a.secondary { text-decoration: none; }
 @media print {
   .fruit-scroll:not(.fruit-day) tbody th:first-child { position: static; }
 }
+
+.fruit-cycle-actions button:disabled { cursor: default; }

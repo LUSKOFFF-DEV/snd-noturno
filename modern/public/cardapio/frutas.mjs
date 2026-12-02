@@ -83,7 +83,7 @@ function renderMeal(title, rows, notes, visibleDays = everyDay, print = false) {
 function renderMenu() {
   const plan = cycle[activeWeek];
   $('#week-title').textContent = `Semana ${plan.week}`;
-  $('#undo').hidden = !previous;
+  $('#undo').disabled = !previous;
   document.querySelectorAll('[data-week]').forEach(button =>
     button.setAttribute('aria-current', String(Number(button.dataset.week) === activeWeek)));
   const meal = $('#menu-meal').value;
@@ -99,9 +99,15 @@ function renderMenu() {
   renderOverview(diet, meal);
 }
 
+function relevantMeals(diet, meal) {
+  if (meal !== 'all') return [Number(meal)];
+  return mealNames.map((_, index) => index)
+    .filter(index => cycle.some(plan => menuRows(plan, index).some(row => row[0] === diet)));
+}
+
 function renderOverview(diet, meal) {
   const label = diet === 'all' ? normal : diet;
-  const metrics = meal === 'all' ? [0, 1] : [Number(meal)];
+  const metrics = relevantMeals(label, meal);
   $('#cycle-scope').textContent = `${label} · Dias seguidos e intervalos de 2 a 3 dias`;
   $('#cycle-numbers').innerHTML = metrics.map(index => {
     const {counts, repeats, comparisons, offered} = analyze(cycle, label, index);
@@ -209,12 +215,13 @@ function showMode(mode, fromMenu = false) {
   document.querySelectorAll('[data-mode]').forEach(button =>
     button.setAttribute('aria-pressed', String(button.dataset.mode === mode)));
   if (analyzing) {
+    const selected = $('#menu-diet').value;
+    const diet = selected === 'all' ? normal : selected;
     if (fromMenu) {
-      const meal = $('#menu-meal').value;
-      if (meal !== 'all') $('#analysis-meal').value = meal;
+      $('#analysis-meal').value = String(relevantMeals(diet, $('#menu-meal').value)[0] ?? 0);
       $('#analysis-period').value = 'all';
     }
-    renderAnalysis(fromMenu ? $('#menu-diet').value : undefined);
+    renderAnalysis(fromMenu ? diet : undefined);
   }
   window.scrollTo({top: 0, behavior: 'instant'});
   if (fromMenu) $('[data-mode="analysis"]').focus({preventScroll: true});

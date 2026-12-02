@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#ffffff">
   <meta name="description" content="Planejamento de frutas por semana, refeição e dieta do Serviço de Nutrição e Dietética.">
   <link rel="stylesheet" href="styles-daher.css?v=navegacao-1">
-  <link rel="stylesheet" href="frutas.css?v=2">
+  <link rel="stylesheet" href="frutas.css?v=3">
   <title>Cardápio de Frutas • SND</title>
 </head>
 <body>
@@ -33,7 +33,7 @@
           <button type="button" data-mode="analysis" aria-controls="analysis" aria-pressed="false">Análise do ciclo</button>
         </nav>
         <div class="fruit-cycle-actions">
-          <button class="secondary" id="undo" type="button" hidden>Desfazer</button>
+          <button class="secondary" id="undo" type="button" disabled>Desfazer</button>
           <button class="secondary" id="generate" type="button">Gerar novo ciclo</button>
         </div>
       </div>
@@ -111,7 +111,7 @@
     <p class="toast" id="fruit-status" role="status" hidden></p>
   </main>
   <div id="fruit-print"></div>
-  <script type="module" src="frutas.mjs?v=2"></script>
+  <script type="module" src="frutas.mjs?v=3"></script>
 </body>
 </html>
 
