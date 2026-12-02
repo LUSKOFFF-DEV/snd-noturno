@@ -8,9 +8,9 @@ export const menuRows = (plan, meal) => meal === 2 ? plan.extra ?? [] : plan.mea
 const fruitNames = {
   abacate: 'Abacate', abacaxi: 'Abacaxi', acerola: 'Acerola', ameixa: 'Ameixa', banana: 'Banana',
   goiaba: 'Goiaba', kiwi: 'Kiwi', laranja: 'Laranja', maca: 'Maçã', mamao: 'Mamão', manga: 'Manga',
-  melancia: 'Melancia', melao: 'Melão', morango: 'Morango', pera: 'Pera', uva: 'Uva'
+  maracuja: 'Maracujá', melancia: 'Melancia', melao: 'Melão', morango: 'Morango', pera: 'Pera', uva: 'Uva'
 };
-const fruitPattern = /\b(?:banana[- ]maca|acerola|abac(?:axi|ate)|ameixa|banana|goiaba|kiwi|laranja|maca|mamao|manga|melancia|melao|morango|pera|uva)\b/g;
+const fruitPattern = new RegExp(`\\b(?:banana[- ]maca|${Object.keys(fruitNames).join('|')})\\b`, 'g');
 const key = text => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
 const familyCache = new Map();
 
