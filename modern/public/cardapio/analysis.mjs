@@ -24,6 +24,7 @@ const sideIngredients = {
   Mandioca: /\bmandioca\b/,
   Massa: /\b(macarrao|espaguete)\b/,
   Maxixe: /\bmaxixe\b/,
+  Palmito: /\bpalmito\b/,
   Milho: /\b(milho|polenta|cuscuz)\b/,
   Pimentão: /\bpiment(ao|oes)\b/,
   Quiabo: /\bquiabo\b/,
@@ -202,7 +203,7 @@ export function analysisMarkup(data) {
 export function catalogMarkup() {
   const {sources, rows, dishes, sides, soups, byMeal} = catalogSummary;
   return `<details class="catalog-details"><summary>Catálogo de referência · ${sources} planilhas</summary>
-    <p>${rows} registros aproveitados das abas de almoço e jantar. Nomes equivalentes foram agrupados.</p>
+    <p>${rows} registros de referência das abas de almoço e jantar. Nomes equivalentes foram agrupados. Algumas linhas contribuem somente com guarnição ou sopa.</p>
     <table>
       <thead><tr><th scope="col">Recorte</th><th scope="col">Pratos</th><th scope="col">Guarnições</th><th scope="col">Sopas</th></tr></thead>
       <tbody>

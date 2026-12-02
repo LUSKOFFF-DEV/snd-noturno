@@ -42,14 +42,16 @@ function style(text) {
 }
 
 const enrich = row => ({
-  ...row, sourceKey: sourceKey(row), mainBases: bases(row.dish), mainStyle: style(row.dish),
+  ...row, sourceKey: sourceKey(row),
+  mainBases: row.dish ? bases(row.dish) : [],
+  mainStyle: row.dish ? style(row.dish) : null,
   sideBases: bases(row.side), sideStyle: style(row.side),
   soupBases: row.soup ? bases(row.soup) : [],
   soupStyle: row.soup ? style(row.soup) : null
 });
 const entries = catalog.map(enrich);
 const mainOptions = Object.fromEntries(Object.keys(fields).flatMap(meal =>
-  Object.keys(familyNames).map(family => [meal + family, entries.filter(r => r.meal === meal && r.ing === family)])));
+  Object.keys(familyNames).map(family => [meal + family, entries.filter(r => r.mainEligible !== false && r.meal === meal && r.ing === family)])));
 const soupOptions = entries.filter(row => row.soup);
 const starches = ['batata', 'batata doce', 'mandioca', 'inhame', 'milho', 'massa'];
 
