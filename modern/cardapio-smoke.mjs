@@ -9,11 +9,23 @@ export async function verifyMenuPrint(browser) {
     await page.locator('#menu .group').first().waitFor();
     assert.equal(await page.locator('#menu .group th').first().evaluate(el => getComputedStyle(el).textAlign), 'center');
 
-    // Test the longest real descriptions as well as the normal generated cycle.
+    // Exercise a sauce-heavy cycle and the longest real descriptions.
+    await page.evaluate(async () => {
+      const {generate} = await import('/cardapio/generator.mjs?v=molhos-1');
+      let seed = 7;
+      const rng = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 2 ** 32;
+      localStorage.setItem('cardapio-snd:ciclo:1', JSON.stringify(generate(rng)));
+    });
+    await page.reload();
+    await page.locator('[data-week="2"]').click();
+    await page.locator('[data-filter="molhos"]').click();
+    await page.getByRole('heading', {name:'Molhos da semana'}).waitFor();
+    assert(await page.locator('#menu .sauces-table tbody tr').count() >= 14);
+    await page.locator('[data-filter="all"]').click();
     for (const longest of [false, true]) {
       if (longest) {
         await page.evaluate(async () => {
-          const {catalog} = await import('/cardapio/catalog.mjs?v=producao-2');
+          const {catalog} = await import('/cardapio/catalog.mjs?v=molhos-1');
           const key = 'cardapio-snd:ciclo:1';
           const menu = JSON.parse(localStorage.getItem(key));
           const fields = ['dish', 'sub', 'side', 'soup'];
@@ -34,13 +46,13 @@ export async function verifyMenuPrint(browser) {
       const metrics = await page.locator('#print-menu').evaluate(el => {
         const turns = [...el.querySelectorAll('.print-week')];
         const clipped = [...el.querySelectorAll('th, td')].filter(cell => cell.scrollWidth > cell.clientWidth + 1);
-        return {turns: turns.length, titles: turns.map(turn => turn.querySelector('.group th').textContent),
-          center: turns.every(turn => getComputedStyle(turn.querySelector('.group th')).textAlign === 'center'),
+        return {turns: turns.length, titles: turns.map(turn => turn.querySelector('.group th, .sauces-heading').textContent),
+          center: turns.every(turn => getComputedStyle(turn.querySelector('.group th, .sauces-heading')).textAlign === 'center'),
           heights: turns.map(turn => Math.round(turn.getBoundingClientRect().height)),
           clipped: clipped.map(cell => cell.textContent)};
       });
-      assert.equal(metrics.turns, 8);
-      assert.deepEqual(metrics.titles, Array.from({length: 4}, () => ['Almoço', 'Jantar']).flat());
+      assert.equal(metrics.turns, 12);
+      assert.deepEqual(metrics.titles, Array.from({length: 4}, () => ['Almoço', 'Jantar', 'Molhos da semana']).flat());
       assert.equal(metrics.center, true);
       assert.deepEqual(metrics.clipped, []);
       const pdf = await page.pdf({preferCSSPageSize: true, printBackground: false});
@@ -52,16 +64,17 @@ export async function verifyMenuPrint(browser) {
         console.log('Cardápio títulos impressos', renderedPages.map(text => text.trim().split('\n')[0]));
         assert.equal(renderedPages.filter(text => /\bALMOÇO\b/.test(text)).length, 4);
         assert.equal(renderedPages.filter(text => /\bJANTAR\b/.test(text)).length, 4);
+        assert.equal(renderedPages.filter(text => /MOLHOS DA SEMANA/.test(text)).length, 4);
         assert(renderedPages.every(text => text.trim()), 'Página em branco na impressão');
       }
-      assert.equal(pages, 8, longest ? 'Descrições longas' : 'Ciclo gerado');
+      assert.equal(pages, 12, longest ? 'Descrições longas' : 'Ciclo gerado');
       await page.emulateMedia({media: 'screen'});
     }
 
     await page.locator('[data-mode="analysis"]').click();
     await page.getByRole('heading', {name:'Pontos para revisar'}).waitFor();
     await page.getByRole('heading', {name:'Como as opções se alternam'}).waitFor();
-    console.log('Cardápio: PDF com oito páginas, textos longos sem corte e análise por turno.');
+    console.log('Cardápio: PDF com 12 páginas, textos longos sem corte e análise por turno.');
   } finally {
     await page.close();
   }

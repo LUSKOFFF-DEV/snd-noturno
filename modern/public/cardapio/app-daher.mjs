@@ -1,7 +1,8 @@
-import {generate, validate, replaceMeal, days, mealNames, mealFields} from './generator.mjs?v=producao-2';
-import {menuToOds} from './ods-daher.mjs?v=revisao-1';
-import {normalizeMeal} from './preparacoes.mjs?v=producao-2';
-import {auditMenu, analysisMarkup, catalogMarkup} from './analysis.mjs?v=revisao-1';
+import {generate, validate, replaceMeal, days, mealNames, mealFields} from './generator.mjs?v=molhos-1';
+import {menuToOds} from './ods-daher.mjs?v=molhos-1';
+import {normalizeMeal} from './preparacoes.mjs?v=molhos-1';
+import {sauceList, sauceNote, useLabel} from './molhos.mjs';
+import {auditMenu, analysisMarkup, catalogMarkup} from './analysis.mjs?v=molhos-1';
 
 const $ = selector => document.querySelector(selector);
 const storageKey = 'cardapio-snd:ciclo:1';
@@ -11,7 +12,8 @@ const icon = name => `<i class="icon ${name}" aria-hidden="true"></i>`;
 function readMenu() {
   try {
     const saved = JSON.parse(localStorage.getItem(storageKey));
-    return validate(saved) ? saved.map(normalizeMeal) : null;
+    const cleaned = Array.isArray(saved) ? saved.map(normalizeMeal) : null;
+    return validate(cleaned) ? cleaned : null;
   } catch {
     return null;
   }
@@ -68,6 +70,23 @@ function weekTable(index, meals, {print = false, filter = 'all'} = {}) {
     <colgroup><col class="label-col"><col span="7"></colgroup>
     <thead><tr><th scope="col">Preparação</th>${columnHead}</tr></thead>${sections}
   </table></div>`;
+}
+
+function sauceTable(index, print = false) {
+  const sauces = sauceList(weekMeals(index));
+  const items = sauces.map(({name, products, dishes}) => `<tr>
+    <th scope="row">${escape(name)}</th>
+    <td>${escape(products)}</td>
+    <td><ul>${dishes.map(dish => `<li>${escape(useLabel(dish))}</li>`).join('')}</ul></td>
+  </tr>`).join('');
+  return `<section class="sauces-section" aria-label="Molhos da semana ${index + 1}">
+    <${print ? 'h3' : 'h2'} class="sauces-heading">Molhos da semana</${print ? 'h3' : 'h2'}>
+    <p class="sauces-note">${sauceNote} <span>A = almoço · J = jantar.</span></p>
+    ${sauces.length ? `<table class="sauces-table">
+      <thead><tr><th scope="col">Molho</th><th scope="col">Ingredientes</th><th scope="col">Onde usar</th></tr></thead>
+      <tbody>${items}</tbody>
+    </table>` : '<p class="empty">Nenhum molho identificado nas preparações desta semana.</p>'}
+  </section>`;
 }
 
 function sourceLine(label, filename, meal, day) {
@@ -130,7 +149,7 @@ function render({keepOpen = false} = {}) {
   for (const button of $('#weeks').children) button.setAttribute('aria-current', String(Number(button.dataset.week) === week));
   for (const button of $('#filters').children) button.setAttribute('aria-pressed', String(button.dataset.filter === view));
   $('#week-heading').textContent = `Cardápio · ${week + 1}ª semana`;
-  $('#week-info').textContent = view === 'all' ? 'De segunda a domingo · Almoço e jantar' : `De segunda a domingo · ${mealNames[view]}`;
+  $('#week-info').textContent = view === 'molhos' ? 'Molhos do almoço e do jantar' : view === 'all' ? 'De segunda a domingo · Almoço e jantar' : `De segunda a domingo · ${mealNames[view]}`;
   $('#undo').hidden = !previous;
   $('#export').disabled = !menu;
   $('#print').disabled = !menu;
@@ -143,7 +162,7 @@ function render({keepOpen = false} = {}) {
     ? new Set([...document.querySelectorAll('.mobile-day[open]')].map(element => Number(element.dataset.mobileDay)))
     : new Set([0]);
   const meals = view === 'all' ? ['almoco', 'jantar'] : [view];
-  $('#menu').innerHTML = weekTable(week, meals, {filter: view}) + mobileMenu(week, meals, openDays);
+  $('#menu').innerHTML = view === 'molhos' ? sauceTable(week) : weekTable(week, meals, {filter: view}) + mobileMenu(week, meals, openDays);
   $('#cycle-summary').hidden = false;
   $('#cycle-summary').innerHTML = `${icon('check')} <span>56 pratos principais, 56 guarnições e 28 sopas diferentes no ciclo.</span>`;
 }
@@ -158,7 +177,7 @@ function renderDay(focusSlot) {
 }
 
 $('#weeks').innerHTML = [0, 1, 2, 3].map(index => `<button type="button" data-week="${index}">Semana ${index + 1}</button>`).join('');
-$('#filters').innerHTML = [['all', 'Todos'], ['almoco', 'Almoço'], ['jantar', 'Jantar']]
+$('#filters').innerHTML = [['all', 'Todos'], ['almoco', 'Almoço'], ['jantar', 'Jantar'], ['molhos', 'Molhos']]
   .map(([value, label]) => `<button type="button" data-filter="${value}">${label}</button>`).join('');
 
 $('#analysis-catalog').innerHTML = catalogMarkup();
@@ -269,9 +288,12 @@ $('#export').addEventListener('click', () => {
 
 function preparePrint() {
   if (!menu) return;
-  $('#print-menu').innerHTML = [0, 1, 2, 3].flatMap(index => Object.keys(mealNames).map(meal => `<section class="print-week">
+  $('#print-menu').innerHTML = [0, 1, 2, 3].flatMap(index => [
+    ...Object.keys(mealNames).map(meal => weekTable(index, [meal], {print: true, filter: meal})),
+    sauceTable(index, true)
+  ].map(body => `<section class="print-week">
     <h2>Cardápio SND · ${index + 1}ª semana</h2>
-    ${weekTable(index, [meal], {print: true, filter: meal})}
+    ${body}
   </section>`)).join('');
 }
 

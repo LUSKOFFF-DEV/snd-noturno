@@ -349,3 +349,32 @@ dialog::backdrop { background: #18181b66; }
   body.analysis-mode main { max-width: none; }
   body.analysis-mode #analysis { overflow: visible; }
 }
+
+.sauces-section { padding: 0 24px 20px; }
+.sauces-heading { color: var(--brand-dark); background: var(--brand-soft); border-block: 2px solid var(--brand);
+  text-align: center; text-transform: uppercase; letter-spacing: .06em; padding: .45em; font-size: 1.42rem; }
+.sauces-note { color: var(--muted); margin: .7em 0; font-size: .9rem; }
+.sauces-note span { white-space: nowrap; }
+.sauces-table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: .9rem; }
+.sauces-table :is(th, td) { border: 1px solid var(--line); padding: 6px 9px; text-align: left; vertical-align: top; overflow-wrap: break-word; }
+.sauces-table thead th { background: var(--surface-muted); }
+.sauces-table thead th:nth-child(1) { width: 20%; }
+.sauces-table thead th:nth-child(2) { width: 35%; }
+.sauces-table tbody th { color: var(--brand-dark); }
+.sauces-table tbody tr:nth-child(even) { background: var(--surface-subtle); }
+.sauces-table ul { margin: 0; padding: 0; list-style: none; }
+.sauces-table li + li { margin-top: 1px; }
+.meal-filter { flex-wrap: wrap; }
+@media screen and (max-width: 620px) {
+  .sauces-section { padding-inline: 14px; }
+  .sauces-table :is(th, td) { padding: 5px; font-size: .8rem; }
+  .sauces-table thead th:nth-child(1) { width: 25%; }
+}
+@media print {
+  .sauces-section { padding: 0; }
+  .sauces-heading { font-size: 17pt; padding: 2mm; }
+  .sauces-note { font-size: 8pt; margin: 2mm 0; }
+  .sauces-table { font-size: 8.5pt; line-height: 1.15; print-color-adjust: exact; }
+  .sauces-table :is(th, td) { border: .7pt solid #a2a2a9; padding: 1mm 1.5mm; }
+  .sauces-table tr { break-inside: avoid; }
+}

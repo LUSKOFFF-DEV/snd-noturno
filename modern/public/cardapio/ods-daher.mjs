@@ -1,4 +1,5 @@
-import {days, mealFields, mealNames} from './generator.mjs?v=producao-2';
+import {days, mealFields, mealNames} from './generator.mjs?v=molhos-1';
+import {sauceList, sauceNote, useLabel} from './molhos.mjs';
 
 const mime = 'application/vnd.oasis.opendocument.spreadsheet';
 const xmlStart = '<?xml version="1.0" encoding="UTF-8"?>';
@@ -13,6 +14,23 @@ const row = (cells, style = "AutoRow") => `<table:table-row table:style-name="${
 
 function cell(value, style, span = '') {
   return `<table:table-cell table:style-name="${style}" office:value-type="string" ${span}><text:p>${escapeXml(value)}</text:p></table:table-cell>`;
+}
+
+function mergedCell(value, style, span) {
+  return cell(value, style, `table:number-columns-spanned="${span}"`) + covered.repeat(span - 1);
+}
+
+function sauceRows(weekRows) {
+  const sauces = sauceList(weekRows);
+  let output = row(mergedCell('MOLHOS DA SEMANA', 'Section', 8), 'TurnBreak');
+  output += row(mergedCell(sauceNote + ' A = almoço · J = jantar.', 'SauceText', 8));
+  if (!sauces.length) return output + row(mergedCell('Nenhum molho identificado nas preparações.', 'SauceText', 8));
+  output += row(mergedCell('MOLHO', 'Header', 2) + mergedCell('INGREDIENTES', 'Header', 3) + mergedCell('ONDE USAR', 'Header', 3));
+  for (const {name, products, dishes} of sauces) {
+    output += row(mergedCell(name, 'SauceName', 2) + mergedCell(products, 'SauceText', 3) +
+      mergedCell(dishes.map(useLabel).join(' • '), 'SauceText', 3));
+  }
+  return output;
 }
 
 function sheet(menu, week) {
@@ -35,16 +53,17 @@ function sheet(menu, week) {
       }
     }
   }
+  rows += sauceRows(menu.slice(start, start + 14));
   return `<table:table table:name="Semana ${week + 1}" table:style-name="Week">
     <table:table-column table:style-name="SectionCol"/>
     <table:table-column table:style-name="DayCol" table:number-columns-repeated="7"/>${rows}</table:table>`;
 }
 
-function cellStyle(name, background, color, weight = 'normal', size = 10, extra = '', border = '0.45pt solid #d7d7dc') {
+function cellStyle(name, background, color, weight = 'normal', size = 10, extra = '', border = '0.45pt solid #d7d7dc', align = 'center') {
   return `<style:style style:name="${name}" style:family="table-cell">
     <style:table-cell-properties fo:background-color="${background}" fo:border="${border}"
       fo:padding="0.095cm" fo:wrap-option="wrap" style:vertical-align="middle" ${extra}/>
-    <style:paragraph-properties fo:text-align="center"/>
+    <style:paragraph-properties fo:text-align="${align}"/>
     <style:text-properties fo:font-family="Arial" fo:font-size="${size}pt" fo:color="${color}" fo:font-weight="${weight}"/>
   </style:style>`;
 }
@@ -59,7 +78,9 @@ const styles = [
   cellStyle('CutHeader', '#f8dce2', '#73121b', 'bold', 9, 'fo:border-top="1.2pt solid #73121b"'),
   cellStyle('Cut', '#fcebef', '#73121b', 'bold', 10, 'fo:border-bottom="1.2pt solid #73121b"'),
   cellStyle('SoupHeader', '#e8e8ec', '#232328', 'bold', 9),
-  cellStyle('Soup', '#f4f4f5', '#232328')
+  cellStyle('Soup', '#f4f4f5', '#232328'),
+  cellStyle('SauceName', '#fff1f2', '#73121b', 'bold', 9, '', undefined, 'start'),
+  cellStyle('SauceText', '#ffffff', '#232328', 'normal', 8.5, '', undefined, 'start')
 ].join('');
 
 const manifest = `${xmlStart}<manifest:manifest xmlns:manifest="urn:oasis:names:tc:opendocument:xmlns:manifest:1.0" manifest:version="1.2">

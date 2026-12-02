@@ -1,5 +1,5 @@
-import {catalog} from './catalog.mjs?v=producao-2';
-import {days, familyNames, mealNames} from './generator.mjs?v=producao-2';
+import {catalog} from './catalog.mjs?v=molhos-1';
+import {days, familyNames, mealNames} from './generator.mjs?v=molhos-1';
 
 const sideIngredients = {
   Arroz: /\barroz\b/,

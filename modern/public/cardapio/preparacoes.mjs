@@ -83,6 +83,13 @@ function mainName(row, cut) {
   return upperFirst(proteinName(name));
 }
 
+function removeSeparateSauce(text) {
+  return text
+    .replace(/,?\s*(?:para 7C\s*)?\((?:deixar (?:um )?)?molho [^()]+ [aà] parte\)/giu, '')
+    .replace(/\s+deixar (?:um )?molho .+ [aà] parte(?=\s*(?:\d+\s*g)?$)/giu, '')
+    .trim();
+}
+
 export function normalizeMeal(row) {
   const names = {...row};
   for (const field of ['side', 'soup', 'rice', 'beans']) {
@@ -90,7 +97,10 @@ export function normalizeMeal(row) {
   }
   if (!row.dish || !row.cut) return names;
   names.cut = cutName(row);
-  names.dish = mainName(row, names.cut);
+  names.dish = removeSeparateSauce(mainName(row, names.cut));
+  if (row.dishId === 'isca de carne acebolada (7), para 7c (molho sugo a parte)') {
+    names.dishId = 'patinho em iscas acebolado para 7';
+  }
   names.sub = sentence(row.sub).split(' / ').map(option =>
     upperFirst(proteinName(option)
       .replace(/^(patinho em (?:cubos|iscas)|filé de peito em (?:cubos|iscas)) (grelhad|cozid|acebolad)a\b/, '$1 $2o'))).join(' / ');

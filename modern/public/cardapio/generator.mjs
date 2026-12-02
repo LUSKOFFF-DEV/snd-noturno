@@ -1,4 +1,4 @@
-import {catalog} from './catalog.mjs?v=producao-2';
+import {catalog} from './catalog.mjs?v=molhos-1';
 
 export const days = ['Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado', 'Domingo'];
 export const mealNames = {almoco: 'Almoço', jantar: 'Jantar'};
