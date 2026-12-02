@@ -1,5 +1,6 @@
 import {generate, validate, replaceMeal, days, mealNames, mealFields} from './generator.mjs';
 import {menuToOds} from './ods.mjs';
+import {auditMenu, analysisMarkup, catalogMarkup} from './analysis.mjs';
 
 const $ = selector => document.querySelector(selector);
 const storageKey = 'cardapio-snd:ciclo:1';
@@ -19,6 +20,7 @@ let menu = readMenu() || generate();
 let previous = null;
 let week = 0;
 let view = 'all';
+let mode = window.location.hash === '#analise' ? 'analysis' : 'menu';
 let selectedDay = 0;
 let toastTimeout;
 let openerDay = null;
@@ -102,7 +104,28 @@ function mobileMenu(index, meals, openDays) {
   }).join('')}</div>`;
 }
 
+function renderAnalysis() {
+  const period = $('#analysis-period').value;
+  const meal = $('#analysis-meal').value;
+  const week = period === 'all' ? null : Number(period);
+  const data = auditMenu(menu ?? [], {week, meal});
+  const periodText = week === null ? 'Ciclo completo' : `Semana ${week + 1}`;
+  const mealText = meal === 'all' ? 'Almoço e jantar' : mealNames[meal];
+  $('#analysis-scope').textContent = `${periodText} · ${mealText} · ${data.meals} refeições`;
+  $('#analysis-data').innerHTML = analysisMarkup(data);
+  $('#print-analysis').disabled = !data.meals;
+}
+
 function render({keepOpen = false} = {}) {
+  const analyzing = mode === 'analysis';
+  $('#planner').hidden = analyzing;
+  $('#analysis').hidden = !analyzing;
+  $('#export-note').hidden = analyzing;
+  document.body.classList.toggle('analysis-mode', analyzing);
+  for (const button of document.querySelectorAll('[data-mode]')) {
+    button.setAttribute('aria-pressed', String(button.dataset.mode === mode));
+  }
+  if (analyzing) renderAnalysis();
   for (const button of $('#weeks').children) button.setAttribute('aria-current', String(Number(button.dataset.week) === week));
   for (const button of $('#filters').children) button.setAttribute('aria-pressed', String(button.dataset.filter === view));
   $('#week-heading').textContent = `Cardápio · ${week + 1}ª semana`;
@@ -136,6 +159,23 @@ function renderDay(focusSlot) {
 $('#weeks').innerHTML = [0, 1, 2, 3].map(index => `<button type="button" data-week="${index}">Semana ${index + 1}</button>`).join('');
 $('#filters').innerHTML = [['all', 'Todos'], ['almoco', 'Almoço'], ['jantar', 'Jantar']]
   .map(([value, label]) => `<button type="button" data-filter="${value}">${label}</button>`).join('');
+
+$('#analysis-catalog').innerHTML = catalogMarkup();
+$('.mode-switch').addEventListener('click', event => {
+  const button = event.target.closest('[data-mode]');
+  if (!button) return;
+  mode = button.dataset.mode;
+  const hash = mode === 'analysis' ? '#analise' : window.location.pathname + window.location.search;
+  window.history.replaceState(null, '', hash);
+  render({keepOpen: true});
+});
+window.addEventListener('hashchange', () => {
+  mode = window.location.hash === '#analise' ? 'analysis' : 'menu';
+  render({keepOpen: true});
+});
+$('#analysis-period').addEventListener('change', renderAnalysis);
+$('#analysis-meal').addEventListener('change', renderAnalysis);
+$('#print-analysis').addEventListener('click', () => window.print());
 
 $('#weeks').addEventListener('click', event => {
   const button = event.target.closest('[data-week]');

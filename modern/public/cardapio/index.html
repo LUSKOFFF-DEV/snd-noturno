@@ -27,7 +27,11 @@
         <button type="button" class="secondary" id="export"><i class="icon download" aria-hidden="true"></i> Baixar planilha ODS</button>
       </div>
     </section>
-    <section class="planner" aria-label="Cardápio por semana">
+    <nav class="mode-switch" aria-label="Visualização do cardápio">
+      <button type="button" data-mode="menu" aria-controls="planner" aria-pressed="true">Cardápio</button>
+      <button type="button" data-mode="analysis" aria-controls="analysis" aria-pressed="false">Análise do ciclo</button>
+    </nav>
+    <section class="planner" id="planner" aria-label="Cardápio por semana">
       <div class="planner-top">
         <nav class="week-tabs" aria-label="Selecionar semana" id="weeks"></nav>
         <div class="planner-tools">
@@ -45,7 +49,46 @@
       <div id="menu"></div>
       <div class="cycle-summary" id="cycle-summary"></div>
     </section>
-    <p class="app-note">A planilha e a impressão incluem as quatro semanas do ciclo.</p>
+    <section class="planner analysis-panel" id="analysis" aria-labelledby="analysis-title" hidden>
+      <div class="analysis-header">
+        <div>
+          <h2 id="analysis-title">Análise do cardápio</h2>
+          <p id="analysis-scope" aria-live="polite"></p>
+        </div>
+        <div class="analysis-controls">
+          <label>Período
+            <select id="analysis-period">
+              <option value="all">Ciclo completo</option>
+              <option value="0">Semana 1</option>
+              <option value="1">Semana 2</option>
+              <option value="2">Semana 3</option>
+              <option value="3">Semana 4</option>
+            </select>
+          </label>
+          <label>Refeição
+            <select id="analysis-meal">
+              <option value="all">Almoço e jantar</option>
+              <option value="almoco">Almoço</option>
+              <option value="jantar">Jantar</option>
+            </select>
+          </label>
+          <button class="quiet" type="button" id="print-analysis"><i class="icon print" aria-hidden="true"></i> Imprimir análise</button>
+        </div>
+      </div>
+      <div id="analysis-data"></div>
+      <div class="analysis-footer">
+        <details class="catalog-details"><summary>Como os indicadores são calculados</summary>
+          <ul>
+            <li><strong>Variedade</strong> é o número de preparações distintas dividido pelo total de ofertas. Cada nova oferta acima da primeira conta como uma repetição.</li>
+            <li><strong>Incidência</strong> é o número de ofertas do grupo dividido pelo total de pratos principais ou de guarnições, conforme o gráfico. A leitura dos ingredientes usa os nomes das preparações. Uma guarnição pode contar em vários grupos.</li>
+            <li><strong>Rotatividade</strong> compara refeições seguidas no recorte. A alternância das famílias também é medida no mesmo dia e entre dias seguidos para o mesmo tipo de refeição. O cálculo da guarnição usa pares com ingredientes identificados nos dois itens.</li>
+            <li>O painel inclui prato principal, guarnição e sopa. Arroz, feijão, substituições e quantidades em gramas ficam fora desses indicadores.</li>
+          </ul>
+        </details>
+        <div id="analysis-catalog"></div>
+      </div>
+    </section>
+    <p class="app-note" id="export-note">A planilha e a impressão incluem as quatro semanas do ciclo.</p>
     <p class="toast" id="toast" role="status" aria-live="polite" hidden></p>
   </main>
   <div id="print-menu" aria-hidden="true"></div>
