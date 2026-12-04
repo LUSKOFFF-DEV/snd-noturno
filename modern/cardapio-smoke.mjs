@@ -358,7 +358,7 @@ export async function verifyAfternoonSnacks(browser) {
     await page.getByRole('button', {name: 'Ver análise dos lanches'}).click();
     await page.getByRole('heading', {name: 'Frequência por tipo de lanche'}).waitFor();
     assert(await page.locator('.snack-frequency meter').count() >= 5);
-    await page.getByText('Ver pendências encontradas na base', {exact: false}).click();
+    await page.locator('#snack-analysis summary').filter({hasText: 'Ver registros da base para conferência'}).click();
     await page.getByText(/Sem glúten · Bolo de trigo DM/).waitFor();
     await page.locator('#analysis-diet').selectOption('Low FODMAPs');
     await page.getByText('21 dia(s) sem registro', {exact: true}).waitFor();
