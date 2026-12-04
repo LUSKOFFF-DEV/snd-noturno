@@ -49,17 +49,25 @@ function renderTable(week, indices, diet, printing = false) {
   const labels = diet === 'all' ? dietsFor(entries[0]) : [diet];
   if (!entries[0].entries.has(labels[0])) return `<p class="empty">${escape(diet)} · sem registro para a Semana ${week + 1}.</p>`;
   const rows = labels.map(label => {
-    const checked = entries[0].entries.get(label).check;
+    const checked = !printing && entries[0].entries.get(label).check;
     return `<tr><th scope="row">${escape(label)}${checked ? '<span class="snack-review">Conferir ficha técnica</span>' : ''}</th>
       ${indices.map(index => {
         const entry = entries[index].entries.get(label);
         return entry.pending ? `<td><strong class="snack-review">Conferir</strong><span>${escape(entry.pending)}</span></td>`
           : `<td><span>${escape(entry.title)}</span>
             ${entry.portion ? `<span class="snack-portion">${escape(entry.portion)}</span>` : ''}
-            ${entry.note ? `<span class="snack-note">${escape(entry.note)}</span>` : ''}</td>`;
+            ${entry.note && !printing ? `<span class="snack-note">${escape(entry.note)}</span>` : ''}</td>`;
       }).join('')}
     </tr>`;
   }).join('');
+  const printNotes = printing ? [
+    ...labels.filter(label => entries[0].entries.get(label).check)
+      .map(label => `${label}: conferir ficha técnica.`),
+    ...indices.flatMap(index => labels.flatMap(label => {
+      const entry = entries[index].entries.get(label);
+      return entry.note && !entry.pending ? [`${days[index]} · ${label}: ${entry.note}`] : [];
+    })),
+  ] : [];
   return `<section class="fruit-meal">
     <h3 class="fruit-section-title">Lanche da tarde · Semana ${week + 1}</h3>
     <div class="fruit-scroll${indices.length === 1 ? ' fruit-day' : ''}"
@@ -70,6 +78,7 @@ function renderTable(week, indices, diet, printing = false) {
         <tbody>${rows}</tbody>
       </table>
     </div>
+    ${printNotes.length ? `<div class="fruit-notes">${printNotes.map(note => `<p>${escape(note)}</p>`).join('')}</div>` : ''}
   </section>`;
 }
 
@@ -155,8 +164,12 @@ function renderAnalysis() {
 
 function renderPrint() {
   const weeks = $('#print-period').value === 'week' ? [week] : [0, 1, 2, 3];
-  $('#snack-print').innerHTML = weeks.map(index =>
-    `<section class="fruit-print-page">${renderTable(index, allDays, 'all', true)}</section>`).join('');
+  $('#snack-print').innerHTML = weeks.map(index => {
+    const dense = dietsFor(weekEntries(cycle, index)[0]).length > 15;
+    return `<section class="fruit-print-page${dense ? ' snack-dense' : ''}">
+      ${renderTable(index, allDays, 'all', true)}
+    </section>`;
+  }).join('');
 }
 
 function showMode(analyzing, fromSummary = false) {

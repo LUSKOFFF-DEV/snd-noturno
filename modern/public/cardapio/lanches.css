@@ -17,7 +17,10 @@
   body:has(#snack-print) > :not(#snack-print) { display: none !important; }
   body:has(#snack-print) > #snack-print { display: block !important; color: #151515; }
   #snack-print .fruit-section-title { font-size: 13pt; }
-  #snack-print .fruit-table { font-size: 8pt; line-height: 1.16; }
-  #snack-print .fruit-table th, #snack-print .fruit-table td { padding: .72mm 1mm; }
+  #snack-print .fruit-table { font-family: Arial, sans-serif; font-size: 8.25pt; line-height: 1.12; }
+  #snack-print .fruit-table th, #snack-print .fruit-table td { padding: .53mm .8mm; }
+  #snack-print .snack-dense { zoom: .85; }
+  #snack-print .fruit-diet-col { width: 14%; }
+  #snack-print .fruit-notes { font-size: 7.75pt; line-height: 1.17; }
   #snack-print .snack-review, #snack-print .snack-note, #snack-print .snack-portion { color: #111; }
 }
