@@ -314,3 +314,113 @@ export async function verifySaladMenu(browser) {
     await page.close();
   }
 }
+
+export async function verifyAfternoonSnacks(browser) {
+  const root = 'http://127.0.0.1:4173';
+  const page = await browser.newPage({viewport: {width: 390, height: 844}});
+  try {
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.goto(root);
+    await page.waitForFunction(() => navigator.serviceWorker.controller);
+    await page.goto(root + '/cardapio/');
+    await page.getByRole('link', {name: 'Lanche da tarde', exact: true}).waitFor();
+    await page.getByRole('link', {name: 'Saladas', exact: true}).click();
+    await page.getByRole('link', {name: 'Lanche da tarde', exact: true}).click();
+    await page.getByRole('heading', {name: 'Lanche da tarde', exact: true}).waitFor();
+    await page.locator('#snack-menu table').waitFor();
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+    assert(await page.locator('#snack-menu tbody tr').count() >= 13);
+
+    const key = 'cardapio-snd:lanche-da-tarde:1';
+    const saved = () => page.evaluate(key => JSON.parse(localStorage.getItem(key)), key);
+    const initial = await saved();
+    assert.equal(initial.length, 28);
+    assert.equal(new Set(initial).size, 28);
+    await page.locator('#menu-day').selectOption('3');
+    await page.locator('#menu-diet').selectOption('APLV');
+    assert.deepEqual(await page.locator('#snack-menu thead th').allTextContents(), ['Dieta ou opção', 'Quinta-feira']);
+    assert.equal(await page.locator('#snack-menu tbody td').count(), 1);
+    await page.locator('#snack-menu').getByText('Conferir ficha técnica', {exact: true}).waitFor();
+    await page.locator('[data-week="1"]').click();
+    await page.locator('#menu-diet').selectOption('Low FODMAPs');
+    await page.locator('#snack-menu').getByText('Low FODMAPs · sem registro para a Semana 2.', {exact: true}).waitFor();
+    await page.locator('#menu-diet').selectOption('all');
+    await page.locator('#replace-week').click();
+    await page.getByText('Semana 2 atualizada.', {exact: true}).waitFor();
+    const changed = await saved();
+    assert.deepEqual(changed.slice(0, 7), initial.slice(0, 7));
+    assert.deepEqual(changed.slice(14), initial.slice(14));
+    assert.notDeepEqual(changed.slice(7, 14), initial.slice(7, 14));
+    await page.locator('#undo').click();
+    assert.deepEqual(await saved(), initial);
+
+    await page.getByRole('button', {name: 'Ver análise dos lanches'}).click();
+    await page.getByRole('heading', {name: 'Frequência por tipo de lanche'}).waitFor();
+    assert(await page.locator('.snack-frequency meter').count() >= 5);
+    await page.getByText('Ver pendências encontradas na base', {exact: false}).click();
+    await page.getByText(/Sem glúten · Bolo de trigo DM/).waitFor();
+    await page.locator('#analysis-diet').selectOption('Low FODMAPs');
+    await page.getByText('21 dia(s) sem registro', {exact: true}).waitFor();
+
+    const logic = await page.evaluate(async () => {
+      const {analyze, readCycle, generate, catalogFlags} = await import('/cardapio/lanches-analise.mjs?v=1');
+      let seed = 5;
+      const rng = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 2 ** 32);
+      const generated = generate(null, null, rng);
+      const stable = readCycle(generated.map(day => day.id));
+      const stats = analyze(stable, 'Sem restrição');
+      const sample = generated[0];
+      const boundary = analyze(Array(28).fill(sample), 'Sem restrição');
+      return {
+        length: stable.length, distinct: stats.distinct, adjacent: stats.adjacent.length,
+        containsSundayMonday: boundary.adjacent.some(p => p.first === 'Semana 1, domingo' && p.second === 'Semana 2, segunda-feira'),
+        checked: catalogFlags.length,
+      };
+    });
+    assert.equal(logic.length, 28);
+    assert(logic.distinct >= 26);
+    assert.equal(logic.adjacent, 0);
+    assert.equal(logic.containsSundayMonday, true);
+    assert.equal(logic.checked, 2);
+
+    await page.locator('[data-mode="menu"]').click();
+    const waiting = page.waitForEvent('download');
+    await page.getByRole('button', {name: 'Baixar ODS'}).click();
+    const download = await waiting;
+    assert.equal(download.suggestedFilename(), 'Cardapio_Lanche_da_Tarde_SND.ods');
+    const {readFile} = await import('node:fs/promises');
+    const ods = await readFile(await download.path());
+    const xml = ods.toString('utf8');
+    assert.equal(ods.readUInt32LE(0), 0x04034b50);
+    assert.equal((xml.match(/<table:table table:name="Semana [1-4]"/g) ?? []).length, 4);
+    assert.match(xml, /LANCHE DA TARDE/);
+    assert.match(xml, /Conferir ficha técnica/);
+    assert.doesNotMatch(xml, /R\$|Modelo da planilha|Cardápio do Desjejum/i);
+
+    for (const [period, expected] of [['all', 4], ['week', 1]]) {
+      await page.locator('#print-period').selectOption(period);
+      await page.emulateMedia({media: 'print'});
+      const layout = await page.locator('#snack-print').evaluate(el => ({
+        visible: getComputedStyle(el).display !== 'none',
+        clipped: [...el.querySelectorAll('td, th')].filter(cell => cell.scrollWidth > cell.clientWidth + 1)
+          .map(cell => cell.textContent),
+      }));
+      assert(layout.visible);
+      assert.deepEqual(layout.clipped, []);
+      const pdf = await page.pdf({preferCSSPageSize: true, printBackground: false});
+      assert.equal((pdf.toString('latin1').match(/\/Type\s*\/Page\b/g) ?? []).length, expected);
+      await page.emulateMedia({media: 'screen'});
+    }
+
+    await page.context().setOffline(true);
+    await page.reload();
+    await page.locator('#snack-menu table').waitFor();
+    assert.deepEqual(initial, await saved());
+    await page.context().setOffline(false);
+    assert.deepEqual(errors, []);
+    console.log('Lanche da tarde: filtros, preservação das dietas, rotatividade, ODS, PDF e modo offline validados.');
+  } finally {
+    await page.close();
+  }
+}

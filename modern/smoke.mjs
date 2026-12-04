@@ -1,4 +1,4 @@
-import {verifyMenuPrint, verifyFruitPrint, verifySaladMenu} from './cardapio-smoke.mjs';
+import {verifyMenuPrint, verifyFruitPrint, verifySaladMenu, verifyAfternoonSnacks} from './cardapio-smoke.mjs';
 import {spawn} from 'node:child_process';import {chromium} from 'playwright';import assert from 'node:assert/strict';import {prevention} from './src/prevention.mjs';
 {const deadline=(d,t)=>Date.parse(d+'T'+t+':00-03:00')+(t<'19:00'?86400000:0);const shifts=Object.fromEntries(['2026-11-20','2026-11-22','2026-11-24','2026-11-23'].map((d,i)=>[d,{date:d,tasks:[{id:'ceia',time:'20:30',status:i<2?'pending':'done',completed:i<2?null:d+'T20:00:00-03:00',events:[]}]}]));const x=prevention(shifts,'2026-11-26',deadline('2026-11-26','19:00'),deadline,()=>true);assert.equal(x.sample,3);assert.equal(x.signals[0].affected,2);assert.equal(prevention(shifts,'2026-11-24',deadline('2026-11-24','19:00'),deadline,()=>true).signals.length,0);}
 import {encryptBackup,decryptBackup,digest} from './src/crypto-backup.mjs';
@@ -12,6 +12,7 @@ const server=spawn('node',['node_modules/vite/bin/vite.js','preview','--host','1
 await verifyMenuPrint(browser);
 await verifyFruitPrint(browser);
 await verifySaladMenu(browser);
+await verifyAfternoonSnacks(browser);
 const context=await browser.newContext({viewport:{width:390,height:844}});try{
 const a=await context.newPage(),b=await context.newPage();const url='http://127.0.0.1:4173';const key='snd-noturno-v1';const raw=()=>a.evaluate(k=>localStorage.getItem(k),key);
 await a.goto(url);await a.locator('[data-task]').first().waitFor();
