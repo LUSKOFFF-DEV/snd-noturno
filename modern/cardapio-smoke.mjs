@@ -213,3 +213,104 @@ export async function verifyFruitPrint(browser) {
   }
 }
 
+export async function verifySaladMenu(browser) {
+  const root = 'http://127.0.0.1:4173';
+  const page = await browser.newPage({viewport: {width: 390, height: 844}});
+  try {
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.goto(root);
+    await page.waitForFunction(() => navigator.serviceWorker.controller);
+    await page.goto(root + '/cardapio/');
+    await page.getByRole('link', {name: 'Saladas', exact: true}).waitFor();
+    await page.getByRole('link', {name: 'Frutas', exact: true}).click();
+    await page.getByRole('link', {name: 'Saladas', exact: true}).click();
+    await page.getByRole('heading', {name: 'Cardápio de Saladas', exact: true}).waitFor();
+    await page.locator('#salad-menu table').waitFor();
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+    assert.equal(await page.locator('#salad-menu tbody td').count(), 14);
+    await page.getByRole('heading', {name: 'Resumo das quatro semanas'}).waitFor();
+
+    const key = 'cardapio-snd:saladas:1';
+    const initial = await page.evaluate(key => JSON.parse(localStorage.getItem(key)), key);
+    assert.equal(initial.length, 28);
+    assert.equal(new Set(initial.map(pair => pair.split('\n')[0])).size, 28);
+    assert.doesNotMatch(initial.join(' '), /natalino|\b\d+[,.]\d{2}\b|\b\d+\s*g\b/i);
+
+    await page.locator('#menu-diet').selectOption('1');
+    await page.locator('#menu-day').selectOption('3');
+    assert.deepEqual(await page.locator('#salad-menu thead th').allTextContents(), ['Dieta', 'Quinta-feira']);
+    assert.equal(await page.locator('#salad-menu tbody td').count(), 1);
+    await page.locator('[data-week="2"]').click();
+    await page.locator('#replace-week').click();
+    await page.getByText('Semana 3 atualizada.').waitFor();
+    const changed = await page.evaluate(key => JSON.parse(localStorage.getItem(key)), key);
+    assert.deepEqual(initial.slice(0, 14), changed.slice(0, 14));
+    assert.deepEqual(initial.slice(21), changed.slice(21));
+    assert(changed.slice(14, 21).every((id, day) => id !== initial[14 + day]));
+    assert.equal(await page.locator('#menu-day').inputValue(), '3');
+    await page.locator('#undo').click();
+    assert.deepEqual(initial, await page.evaluate(key => JSON.parse(localStorage.getItem(key)), key));
+    await page.locator('#generate').click();
+    await page.getByText('Novo ciclo de saladas gerado.').waitFor();
+    const newCycle = await page.evaluate(key => JSON.parse(localStorage.getItem(key)), key);
+    assert.notDeepEqual(newCycle, initial);
+
+    await page.getByRole('button', {name: 'Ver análise de saladas'}).click();
+    await page.getByRole('heading', {name: 'Incidência por ingrediente'}).waitFor();
+    assert.equal(await page.locator('#analysis-diet').inputValue(), '1');
+    assert(await page.locator('.salad-frequency meter').count() >= 5);
+    await page.locator('#analysis-period').selectOption('2');
+    assert.match(await page.locator('.fruit-metrics').innerText(), /7\nPreparações diferentes/);
+    const boundaryChecks = await page.evaluate(async () => {
+      const {catalog, analyze} = await import('/cardapio/saladas-analise.mjs?v=1');
+      const pair = catalog.find(item => item.names[0] === 'Acelga ao vinagrete');
+      const fixture = Array(14).fill(pair);
+      const full = analyze(fixture, 0);
+      const week = analyze(fixture, 0, 1);
+      return {shared: full.adjacent.some(item => item.first === 'Semana 1, domingo' && item.second === 'Semana 2, segunda-feira'),
+        exact: full.repeatRecipes[0][1].length, periodLength: week.offers, periodPairs: week.adjacent.length};
+    });
+    assert.deepEqual(boundaryChecks, {shared: true, exact: 14, periodLength: 7, periodPairs: 6});
+
+    await page.locator('[data-mode="menu"]').click();
+    const downloadPromise = page.waitForEvent('download');
+    await page.getByRole('button', {name: 'Baixar ODS'}).click();
+    const download = await downloadPromise;
+    assert.equal(download.suggestedFilename(), 'Cardapio_Saladas_SND.ods');
+    const {readFile} = await import('node:fs/promises');
+    const ods = await readFile(await download.path());
+    assert.equal(ods.readUInt32LE(0), 0x04034b50);
+    const xml = ods.toString('utf8');
+    assert.equal((xml.match(/<table:table table:name="Semana [1-4]"/g) ?? []).length, 4);
+    assert.match(xml, /CARDÁPIO DE SALADAS/);
+    assert.match(xml, /7C – Branda/);
+    assert.doesNotMatch(xml, /Modelo da planilha|natalino|\b\d+\s*g\b/i);
+
+    for (const [period, expected] of [['all', 4], ['week', 1]]) {
+      await page.locator('#print-period').selectOption(period);
+      await page.emulateMedia({media: 'print'});
+      const layout = await page.locator('#salad-print').evaluate(el => ({
+        visible: getComputedStyle(el).display !== 'none',
+        centered: [...el.querySelectorAll('.fruit-section-title')].every(node => getComputedStyle(node).textAlign === 'center'),
+        clipped: [...el.querySelectorAll('td, th')].filter(cell => cell.scrollWidth > cell.clientWidth + 1)
+          .map(cell => cell.textContent),
+      }));
+      assert(layout.visible && layout.centered);
+      assert.deepEqual(layout.clipped, []);
+      const pdf = await page.pdf({preferCSSPageSize: true, printBackground: false});
+      assert.equal((pdf.toString('latin1').match(/\/Type\s*\/Page\b/g) ?? []).length, expected);
+      await page.emulateMedia({media: 'screen'});
+    }
+
+    await page.context().setOffline(true);
+    await page.reload();
+    await page.locator('#salad-menu table').waitFor();
+    assert.deepEqual(newCycle, await page.evaluate(key => JSON.parse(localStorage.getItem(key)), key));
+    await page.context().setOffline(false);
+    assert.deepEqual(errors, []);
+    console.log('Saladas: navegação móvel, rodízio, análise, ODS, PDF e acesso offline validados.');
+  } finally {
+    await page.close();
+  }
+}

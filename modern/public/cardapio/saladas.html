@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="description" content="Planejamento de saladas por semana e dieta do Serviço de Nutrição e Dietética.">
+  <link rel="stylesheet" href="styles-daher.css?v=navegacao-1">
+  <link rel="stylesheet" href="frutas.css?v=3">
+  <link rel="stylesheet" href="saladas.css?v=1">
+  <title>Cardápio de Saladas • SND</title>
+</head>
+<body>
+  <header class="topbar">
+    <div class="shell topbar-inner">
+      <div class="brand"><span class="brand-icon" aria-hidden="true"><i class="icon book"></i></span><span>Serviço de Nutrição e Dietética</span></div>
+      <nav class="fruit-nav" aria-label="Seções do gerador">
+        <a class="secondary" href="./">Almoço e jantar</a>
+        <a class="secondary" href="frutas.html">Frutas</a>
+        <a class="secondary" aria-current="page" href="saladas.html">Saladas</a>
+      </nav>
+    </div>
+  </header>
+  <main class="shell">
+    <section class="intro fruit-intro">
+      <div class="intro-copy">
+        <p class="kicker">Planejamento de produção</p>
+        <h1>Cardápio de Saladas</h1>
+      </div>
+    </section>
+    <div class="fruit-toolbar" aria-label="Navegação e troca do cardápio">
+      <div class="fruit-toolbar-row">
+        <nav class="mode-switch" aria-label="Visualização de saladas">
+          <button type="button" data-mode="menu" aria-controls="planner" aria-pressed="true">Cardápio</button>
+          <button type="button" data-mode="analysis" aria-controls="analysis" aria-pressed="false">Análise do ciclo</button>
+        </nav>
+        <div class="fruit-cycle-actions">
+          <button class="secondary" id="undo" type="button" disabled>Desfazer</button>
+          <button class="secondary" id="generate" type="button">Gerar novo ciclo</button>
+        </div>
+      </div>
+      <div id="menu-controls">
+        <div class="fruit-toolbar-row">
+          <nav class="week-tabs" aria-label="Selecionar semana" id="weeks">
+            <button type="button" data-week="0" aria-current="true">Semana 1</button>
+            <button type="button" data-week="1">Semana 2</button>
+            <button type="button" data-week="2">Semana 3</button>
+            <button type="button" data-week="3">Semana 4</button>
+          </nav>
+          <button class="primary" id="replace-week" type="button"><i class="icon refresh" aria-hidden="true"></i> Trocar esta semana</button>
+        </div>
+        <div class="fruit-controls salad-filters">
+          <label>Dieta
+            <select id="menu-diet">
+              <option value="all">Todas</option>
+              <option value="0">7 – Normal</option>
+              <option value="1">7C – Branda</option>
+            </select>
+          </label>
+          <label>Dia <select id="menu-day"></select></label>
+        </div>
+      </div>
+    </div>
+    <section class="planner fruit-overview" id="cycle-overview" aria-labelledby="cycle-title">
+      <div class="fruit-overview-header">
+        <div><h2 id="cycle-title">Resumo das quatro semanas</h2><p>Variedade e repetições por dieta, de segunda a domingo.</p></div>
+        <button class="secondary" type="button" id="open-analysis">Ver análise de saladas</button>
+      </div>
+      <div id="cycle-numbers"></div>
+    </section>
+    <section class="planner" id="planner" aria-label="Saladas por semana">
+      <div class="week-meta fruit-menu-header">
+        <h2 id="week-title"></h2>
+        <div class="fruit-output">
+          <label class="fruit-sr-only" for="print-period">Período da impressão</label>
+          <select id="print-period">
+            <option value="all">Ciclo completo</option>
+            <option value="week">Semana atual</option>
+          </select>
+          <button type="button" class="quiet" id="print"><i class="icon print" aria-hidden="true"></i> Imprimir</button>
+          <button type="button" class="quiet" id="export"><i class="icon download" aria-hidden="true"></i> Baixar ODS</button>
+        </div>
+      </div>
+      <div id="salad-menu"></div>
+    </section>
+    <section class="planner" id="analysis" aria-labelledby="analysis-title" hidden>
+      <div class="analysis-header">
+        <div><h2 id="analysis-title">Análise do cardápio de saladas</h2><p>Compare preparações e ingredientes identificados no cardápio.</p></div>
+        <div class="analysis-controls">
+          <label>Período <select id="analysis-period">
+            <option value="all">Ciclo completo</option>
+            <option value="0">Semana 1</option>
+            <option value="1">Semana 2</option>
+            <option value="2">Semana 3</option>
+            <option value="3">Semana 4</option>
+          </select></label>
+          <label>Dieta <select id="analysis-diet">
+            <option value="0">7 – Normal</option>
+            <option value="1">7C – Branda</option>
+          </select></label>
+        </div>
+      </div>
+      <div id="salad-analysis"></div>
+    </section>
+
+    <p class="toast" id="salad-status" role="status" hidden></p>
+  </main>
+  <div id="salad-print"></div>
+  <script type="module" src="saladas.mjs?v=1"></script>
+</body>
+</html>

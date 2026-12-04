@@ -183,10 +183,14 @@ export function menuToOds(menu) {
 }
 
 export function fruitCycleToOds(weeks, weekdays) {
+  return weeklyTablesToOds(weeks, weekdays, 'CARDÁPIO DE FRUTAS');
+}
+
+export function weeklyTablesToOds(weeks, weekdays, heading) {
   const fruitCell = (value, style) => `<table:table-cell table:style-name="${style}" office:value-type="string">
     ${value.split('\n').map(line => `<text:p>${escapeXml(line)}</text:p>`).join('')}</table:table-cell>`;
   const sheets = weeks.map(({week, sections}) => {
-    const title = `CARDÁPIO DE FRUTAS – ${week}ª semana`;
+    const title = `${heading} – ${week}ª semana`;
     const rows = sections.map(({title: sectionTitle, rows: offers, notes}, index) =>
       row(mergedCell(title, 'Title', 8), index ? 'TurnBreak' : 'AutoRow') +
       row(mergedCell(sectionTitle.toLocaleUpperCase('pt-BR'), 'Section', 8)) +
@@ -202,4 +206,3 @@ export function fruitCycleToOds(weeks, weekdays) {
   });
   return workbookToOds(sheets, cellStyle('FruitText', '#ffffff', '#232328', 'normal', 8.5, '', undefined, 'start'));
 }
-

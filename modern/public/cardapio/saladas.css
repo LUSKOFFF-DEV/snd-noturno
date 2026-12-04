@@ -1,0 +1,27 @@
+.menu-navigation { flex-wrap: wrap; }
+.salad-filters label { min-width: 105px; }
+.salad-review { display: block; font-size: .82em; font-weight: 650; color: var(--brand-dark); }
+.salad-frequency div { grid-template-columns: minmax(84px, 120px) 1fr auto; }
+.salad-numbers strong { color: var(--ink); }
+.salad-numbers .fruit-alert { color: var(--brand-dark); }
+.fruit-overview .salad-numbers { align-items: stretch; }
+.salad-numbers .fruit-overview-stat { padding: 4px 0; }
+.salad-numbers .fruit-overview-stat h3 { font-size: 1rem; margin-bottom: 2px; }
+.salad-numbers .fruit-overview-stat p + p { margin-top: 2px; }
+#salad-print { display: none; }
+#salad-status { z-index: 5; }
+@media (max-width: 575px) {
+  .fruit-toolbar .salad-filters { grid-template-columns: minmax(110px, 1fr) minmax(110px, 1fr); }
+  .salad-frequency div { grid-template-columns: minmax(70px, 95px) 1fr auto; gap: 6px; }
+}
+@media (max-width: 420px) {
+  .menu-navigation button, .menu-navigation a { padding-inline: 8px; }
+}
+@media print {
+  body:has(#salad-print) > :not(#salad-print) { display: none !important; }
+  body:has(#salad-print) > #salad-print { display: block !important; color: #151515; }
+  #salad-print .fruit-table { font-size: 11pt; }
+  #salad-print .fruit-table th, #salad-print .fruit-table td { padding: 2.4mm; }
+  #salad-print .fruit-section-title { font-size: 15pt; }
+  #salad-print .salad-review { color: #151515; }
+}
