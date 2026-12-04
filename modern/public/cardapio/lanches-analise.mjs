@@ -7,6 +7,7 @@ const fold = text => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowe
 const checkDiets = new Set(['APLV', 'Sem glúten', 'Pastosa – 6']);
 const groups = new Map();
 const byId = new Map();
+const optionsByDiet = new Map();
 
 function typeOf(title) {
   const name = fold(title);
@@ -44,7 +45,11 @@ for (const [group, data] of Object.entries(snackGroups)) {
   const columns = data.columns.map(raw => {
     const entries = new Map(data.labels.map((diet, i) => {
       const [title, portion, note] = raw[i];
-      return [diet, {title, portion, note, type: typeOf(title), pending: flagged(diet, title), check: checkDiets.has(diet)}];
+      const id = identity(diet, raw[i]);
+      const entry = {id, title, portion, note, type: typeOf(title), pending: flagged(diet, title), check: checkDiets.has(diet)};
+      if (!optionsByDiet.has(diet)) optionsByDiet.set(diet, new Map());
+      if (!entry.pending) optionsByDiet.get(diet).set(id, entry);
+      return [diet, entry];
     }));
     const id = identity(group, raw);
     const column = {id, group, entries, pending: [...entries.values()].filter(entry => entry.pending).length};
@@ -61,17 +66,28 @@ export const catalogFlags = [...new Set([...byId.values()].flatMap(column =>
 export const unrestrictedSize = new Set([...byId.values()].map(column => column.entries.get(defaultDiet).title)).size;
 export const dietOptions = [...new Set([...groups.values()].flatMap(group => group.labels))];
 export const weekEntries = (cycle, week) => cycle.slice(week * days.length, (week + 1) * days.length);
-export const dietsFor = column => groups.get(column.group).labels;
 
-export function readCycle(ids) {
-  if (!Array.isArray(ids) || ids.length !== totalDays || new Set(ids).size !== totalDays) return null;
-  const columns = ids.map(id => byId.get(id));
-  if (!columns.every(Boolean)) return null;
+
+export function serializeCycle(cycle) {
+  return cycle.map(column => [column.id, ...dietOptions.map(diet => column.entries.get(diet).id)]);
+}
+
+export function readCycle(saved) {
+  if (!Array.isArray(saved) || saved.length !== totalDays) return null;
+  const legacy = saved.every(id => typeof id === 'string');
+  if (!legacy && !saved.every(row => Array.isArray(row) && row.length === dietOptions.length + 1)) return null;
+  const anchors = saved.map(row => byId.get(legacy ? row : row[0]));
+  if (!anchors.every(Boolean) || new Set(anchors.map(column => column.id)).size !== totalDays) return null;
   for (let week = 0; week < 4; week += 1) {
-    const current = weekEntries(columns, week);
+    const current = weekEntries(anchors, week);
     if (current.some(column => column.group !== current[0].group)) return null;
   }
-  return columns;
+  if (legacy) return completeCycle(anchors, null, null, () => 0, true);
+  const cycle = anchors.map((anchor, day) => ({
+    ...anchor,
+    entries: new Map(dietOptions.map((diet, index) => [diet, optionsByDiet.get(diet).get(saved[day][index + 1])])),
+  }));
+  return cycle.every(column => [...column.entries.values()].every(Boolean)) ? cycle : null;
 }
 
 const dayLabel = day => `Semana ${Math.floor(day / days.length) + 1}, ${days[day % days.length].toLowerCase()}`;
@@ -134,7 +150,7 @@ function closeness(a, b, gap) {
   return score;
 }
 
-export function generate(previous = null, week = null, random = Math.random) {
+function generateAnchors(previous, week, random) {
   const third = previous?.[14]?.group === 'sem-hd' ? 'nao-dialitico' : 'sem-hd';
   const choices = week === null
     ? ['completo', 'dialise', third, 'dm']
@@ -185,4 +201,61 @@ export function generate(previous = null, week = null, random = Math.random) {
     if (cost < bestScore) { best = cycle; bestScore = cost; }
   }
   return best;
+}
+
+function completeCycle(anchors, previous, week, random, preserve = false) {
+  const locked = day => week !== null && Math.floor(day / days.length) !== week;
+  const menus = anchors.map((anchor, day) => {
+    if (locked(day)) return new Map(previous[day].entries);
+    const valid = [...anchor.entries].filter(([, entry]) => !entry.pending);
+    return new Map(preserve ? valid : valid.filter(([diet]) => diet === defaultDiet));
+  });
+  const dishesByDay = menus.map(menu => new Set([...menu.values()].map(entry => entry.title)));
+
+  for (const diet of dietOptions) {
+    if (diet === defaultDiet) continue;
+    const options = [...optionsByDiet.get(diet).values()];
+    const counts = new Map();
+    for (const menu of menus) {
+      const entry = menu.get(diet);
+      if (entry) counts.set(entry.title, (counts.get(entry.title) ?? 0) + 1);
+    }
+    for (let day = 0; day < totalDays; day += 1) {
+      if (menus[day].has(diet)) continue;
+      const original = anchors[day].entries.get(diet);
+      const neighbors = [];
+      for (let gap = 1; gap <= 3; gap += 1) {
+        const earlier = menus[day - gap]?.get(diet);
+        const later = menus[day + gap]?.get(diet);
+        if (earlier) neighbors.push([earlier, gap]);
+        if (later) neighbors.push([later, gap]);
+      }
+      let best = null;
+      let bestScore = Infinity;
+      for (const entry of options) {
+        const repeat = neighbors.reduce((total, [other, gap]) => {
+          const sameType = entry.type === other.type ? [0, 16, 5, 2][gap] : 0;
+          const sameTitle = entry.title === other.title ? [0, 60, 30, 14][gap] : 0;
+          return total + sameType + sameTitle;
+        }, 0);
+        const substitutions = (entry.id === original?.id ? 0 : 9) + (dishesByDay[day].has(entry.title) ? 0 : 6);
+        const score = repeat + substitutions + (counts.get(entry.title) ?? 0) * 4 + random() * 3;
+        if (score < bestScore) { best = entry; bestScore = score; }
+      }
+      if (!best) return null;
+      menus[day].set(diet, best);
+      dishesByDay[day].add(best.title);
+      counts.set(best.title, (counts.get(best.title) ?? 0) + 1);
+    }
+  }
+  return anchors.map((anchor, day) => ({
+    ...anchor,
+    entries: new Map(dietOptions.map(diet => [diet, menus[day].get(diet)])),
+  }));
+}
+
+export function generate(previous = null, week = null, random = Math.random) {
+  const previousAnchors = previous?.map(column => byId.get(column.id)) ?? null;
+  const anchors = generateAnchors(previousAnchors, week, random);
+  return anchors ? completeCycle(anchors, previous, week, random) : null;
 }

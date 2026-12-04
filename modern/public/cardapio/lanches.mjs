@@ -1,4 +1,4 @@
-import {analyze, catalogFlags, days, defaultDiet, dietOptions, dietsFor, generate, readCycle, weekEntries} from './lanches-analise.mjs?v=1';
+import {analyze, catalogFlags, days, defaultDiet, dietOptions, generate, readCycle, serializeCycle, weekEntries} from './lanches-analise.mjs?v=2';
 import {weeklyTablesToOds} from './ods-daher.mjs?v=saladas-1';
 
 const $ = selector => document.querySelector(selector);
@@ -23,7 +23,7 @@ function readLocal() {
 
 function persist() {
   try {
-    localStorage.setItem(storageKey, JSON.stringify(cycle.map(column => column.id)));
+    localStorage.setItem(storageKey, JSON.stringify(serializeCycle(cycle)));
     return true;
   } catch {
     return false;
@@ -46,23 +46,31 @@ const dietText = (diet, entry) => entry.check ? diet + '\nConferir ficha técnic
 
 function renderTable(week, indices, diet, printing = false) {
   const entries = weekEntries(cycle, week);
-  const labels = diet === 'all' ? dietsFor(entries[0]) : [diet];
-  if (!entries[0].entries.has(labels[0])) return `<p class="empty">${escape(diet)} · sem registro para a Semana ${week + 1}.</p>`;
+  const labels = diet === 'all' ? dietOptions : [diet];
+  const printedIngredients = new Map();
+  const printTitle = title => {
+    if (!printing) return title;
+    return title.replace(/\s*\(([^()]+)\)/g, (_, ingredients) => {
+      if (!printedIngredients.has(ingredients)) printedIngredients.set(ingredients, printedIngredients.size + 1);
+      return ` [${printedIngredients.get(ingredients)}]`;
+    });
+  };
   const rows = labels.map(label => {
     const checked = !printing && entries[0].entries.get(label).check;
     return `<tr><th scope="row">${escape(label)}${checked ? '<span class="snack-review">Conferir ficha técnica</span>' : ''}</th>
       ${indices.map(index => {
         const entry = entries[index].entries.get(label);
         return entry.pending ? `<td><strong class="snack-review">Conferir</strong><span>${escape(entry.pending)}</span></td>`
-          : `<td><span>${escape(entry.title)}</span>
+          : `<td><span>${escape(printTitle(entry.title))}</span>
             ${entry.portion ? `<span class="snack-portion">${escape(entry.portion)}</span>` : ''}
             ${entry.note && !printing ? `<span class="snack-note">${escape(entry.note)}</span>` : ''}</td>`;
       }).join('')}
     </tr>`;
   }).join('');
+  const checkedLabels = labels.filter(label => entries[0].entries.get(label).check);
   const printNotes = printing ? [
-    ...labels.filter(label => entries[0].entries.get(label).check)
-      .map(label => `${label}: conferir ficha técnica.`),
+    ...checkedLabels.length ? [`Conferir fichas técnicas: ${checkedLabels.join(', ')}.`] : [],
+    ...[...printedIngredients].map(([ingredients, number]) => `[${number}] ${ingredients}.`),
     ...indices.flatMap(index => labels.flatMap(label => {
       const entry = entries[index].entries.get(label);
       return entry.note && !entry.pending ? [`${days[index]} · ${label}: ${entry.note}`] : [];
@@ -94,7 +102,7 @@ function renderMenu() {
 
 function renderOverview() {
   const data = analyze(cycle, defaultDiet);
-  const available = dietOptions.filter(diet => cycle.some(column => column.entries.has(diet)));
+
   const leader = data.types[0];
   $('#cycle-numbers').innerHTML = `<div class="fruit-overview-stat">
     <h3>${defaultDiet}</h3>
@@ -103,8 +111,8 @@ function renderOverview() {
     ${leader ? `<p>Maior frequência · ${escape(leader[0])} em ${leader[1]} dias</p>` : ''}
   </div><div class="fruit-overview-stat">
     <h3>Dietas e opções</h3>
-    <p><strong>${available.length} linhas com registro no ciclo</strong></p>
-    <p>Confira os dias cobertos e as pendências em cada dieta.</p>
+    <p><strong>${dietOptions.length} linhas em todas as semanas</strong></p>
+    <p>As opções de cada linha vêm do cadastro da própria dieta.</p>
   </div>`;
 }
 
@@ -165,8 +173,7 @@ function renderAnalysis() {
 function renderPrint() {
   const weeks = $('#print-period').value === 'week' ? [week] : [0, 1, 2, 3];
   $('#snack-print').innerHTML = weeks.map(index => {
-    const dense = dietsFor(weekEntries(cycle, index)[0]).length > 15;
-    return `<section class="fruit-print-page${dense ? ' snack-dense' : ''}">
+    return `<section class="fruit-print-page snack-dense">
       ${renderTable(index, allDays, 'all', true)}
     </section>`;
   }).join('');
@@ -198,7 +205,8 @@ function refresh(message) {
 }
 
 function update(next, message) {
-  if (!next || next.every((column, day) => column.id === cycle[day].id)) {
+  if (!next || next.every((column, day) => column.id === cycle[day].id &&
+      [...column.entries].every(([diet, entry]) => entry.id === cycle[day].entries.get(diet).id))) {
     inform('Nenhuma outra combinação disponível para esta troca.');
     return;
   }
@@ -241,7 +249,7 @@ $('#export').addEventListener('click', () => {
       week: index + 1,
       sections: [{
         title: 'Lanche da tarde', notes: [],
-        rows: dietsFor(entries[0]).map(diet => [
+        rows: dietOptions.map(diet => [
           dietText(diet, entries[0].entries.get(diet)), entries.map(column => entryText(column.entries.get(diet))),
         ]),
       }],

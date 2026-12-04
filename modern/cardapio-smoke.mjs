@@ -330,13 +330,23 @@ export async function verifyAfternoonSnacks(browser) {
     await page.getByRole('heading', {name: 'Lanche da tarde', exact: true}).waitFor();
     await page.locator('#snack-menu table').waitFor();
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
-    assert(await page.locator('#snack-menu tbody tr').count() >= 13);
+    const tableDiets = () => page.locator('#snack-menu tbody th').evaluateAll(nodes =>
+      nodes.map(node => node.firstChild.textContent.trim()));
+    const expectedDiets = await tableDiets();
+    assert.equal(expectedDiets.length, 22);
+    for (let week = 1; week < 4; week += 1) {
+      await page.locator(`[data-week="${week}"]`).click();
+      assert.deepEqual(await tableDiets(), expectedDiets);
+      assert.equal(await page.locator('#snack-menu tbody td').count(), 22 * 7);
+    }
+    await page.locator('[data-week="0"]').click();
 
     const key = 'cardapio-snd:lanche-da-tarde:1';
     const saved = () => page.evaluate(key => JSON.parse(localStorage.getItem(key)), key);
     const initial = await saved();
     assert.equal(initial.length, 28);
-    assert.equal(new Set(initial).size, 28);
+    assert.equal(new Set(initial.map(day => day[0])).size, 28);
+    assert(initial.every(day => day.length === expectedDiets.length + 1));
     await page.locator('#menu-day').selectOption('3');
     await page.locator('#menu-diet').selectOption('APLV');
     assert.deepEqual(await page.locator('#snack-menu thead th').allTextContents(), ['Dieta ou opção', 'Quinta-feira']);
@@ -344,14 +354,17 @@ export async function verifyAfternoonSnacks(browser) {
     await page.locator('#snack-menu').getByText('Conferir ficha técnica', {exact: true}).waitFor();
     await page.locator('[data-week="1"]').click();
     await page.locator('#menu-diet').selectOption('Low FODMAPs');
-    await page.locator('#snack-menu').getByText('Low FODMAPs · sem registro para a Semana 2.', {exact: true}).waitFor();
+    assert.equal(await page.locator('#snack-menu tbody td').count(), 1);
+    assert.match(await page.locator('#snack-menu tbody td').innerText(), /\S/);
     await page.locator('#menu-diet').selectOption('all');
+    await page.locator('#menu-day').selectOption('all');
     await page.locator('#replace-week').click();
     await page.getByText('Semana 2 atualizada.', {exact: true}).waitFor();
     const changed = await saved();
     assert.deepEqual(changed.slice(0, 7), initial.slice(0, 7));
     assert.deepEqual(changed.slice(14), initial.slice(14));
     assert.notDeepEqual(changed.slice(7, 14), initial.slice(7, 14));
+    assert.deepEqual(await tableDiets(), expectedDiets);
     await page.locator('#undo').click();
     assert.deepEqual(await saved(), initial);
 
@@ -361,14 +374,17 @@ export async function verifyAfternoonSnacks(browser) {
     await page.locator('#snack-analysis summary').filter({hasText: 'Ver registros da base para conferência'}).click();
     await page.getByText(/Sem glúten · Bolo de trigo DM/).waitFor();
     await page.locator('#analysis-diet').selectOption('Low FODMAPs');
-    await page.getByText('21 dia(s) sem registro', {exact: true}).waitFor();
+    assert.match(await page.locator('#snack-analysis .fruit-metrics').innerText(), /em 28 dias/);
+    assert.equal(await page.getByText(/dia\(s\) sem registro/).count(), 0);
 
     const logic = await page.evaluate(async () => {
-      const {analyze, readCycle, generate, catalogFlags} = await import('/cardapio/lanches-analise.mjs?v=1');
+      const {analyze, readCycle, generate, serializeCycle, dietOptions, catalogFlags} = await import('/cardapio/lanches-analise.mjs?v=2');
       let seed = 5;
       const rng = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 2 ** 32);
       const generated = generate(null, null, rng);
-      const stable = readCycle(generated.map(day => day.id));
+      const stable = readCycle(serializeCycle(generated));
+      const legacy = readCycle(generated.map(day => day.id));
+      const regenerated = generate(stable, null, rng);
       const stats = analyze(stable, 'Sem restrição');
       const sample = generated[0];
       const boundary = analyze(Array(28).fill(sample), 'Sem restrição');
@@ -376,6 +392,8 @@ export async function verifyAfternoonSnacks(browser) {
         length: stable.length, distinct: stats.distinct, adjacent: stats.adjacent.length,
         containsSundayMonday: boundary.adjacent.some(p => p.first === 'Semana 1, domingo' && p.second === 'Semana 2, segunda-feira'),
         checked: catalogFlags.length,
+        full: [stable, legacy, regenerated].every(cycle => dietOptions.every(diet => analyze(cycle, diet).offered === 28)),
+        legacyKeepsNormal: legacy.every((column, day) => column.entries.get('Sem restrição').id === stable[day].entries.get('Sem restrição').id),
       };
     });
     assert.equal(logic.length, 28);
@@ -383,6 +401,8 @@ export async function verifyAfternoonSnacks(browser) {
     assert.equal(logic.adjacent, 0);
     assert.equal(logic.containsSundayMonday, true);
     assert.equal(logic.checked, 2);
+    assert.equal(logic.full, true);
+    assert.equal(logic.legacyKeepsNormal, true);
 
     await page.locator('[data-mode="menu"]').click();
     const waiting = page.waitForEvent('download');
@@ -396,6 +416,7 @@ export async function verifyAfternoonSnacks(browser) {
     assert.equal((xml.match(/<table:table table:name="Semana [1-4]"/g) ?? []).length, 4);
     assert.match(xml, /LANCHE DA TARDE/);
     assert.match(xml, /Conferir ficha técnica/);
+    for (const diet of expectedDiets) assert.equal(xml.split('<text:p>' + diet + '</text:p>').length - 1, 4, diet);
     assert.doesNotMatch(xml, /R\$|Modelo da planilha|Cardápio do Desjejum/i);
 
     for (const [period, expected] of [['all', 4], ['week', 1]]) {
