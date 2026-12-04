@@ -1,0 +1,33 @@
+html:not([data-cardapio-editing]) [data-cardapio-edit] { display: none !important; }
+.cardapio-lock {
+  align-items: center;
+  background: var(--surface-subtle, #fafafa);
+  border: 1px solid var(--line, #ddd);
+  border-radius: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  padding: 4px 8px 4px 12px;
+}
+.cardapio-lock-status { font-size: .84rem; font-weight: 700; }
+[data-cardapio-editing] .cardapio-lock-status { color: var(--brand-dark); }
+.cardapio-lock-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.cardapio-lock-actions button { min-height: 37px; }
+.cardapio-lock-dialog { max-width: 430px; }
+.cardapio-lock-dialog form { display: grid; gap: 13px; }
+.cardapio-lock-dialog h2 { font-size: 1.35rem; }
+.cardapio-lock-dialog label { font-weight: 650; }
+.cardapio-lock-dialog input {
+  border: 1px solid var(--control-border);
+  border-radius: 8px;
+  font: inherit;
+  padding: 8px 10px;
+  width: 100%;
+}
+.cardapio-lock-dialog .cardapio-lock-actions { justify-content: flex-end; }
+@media (max-width: 575px) {
+  .cardapio-lock { padding-left: 8px; margin-bottom: 2px; }
+  .cardapio-lock-status { flex-basis: 100%; }
+}

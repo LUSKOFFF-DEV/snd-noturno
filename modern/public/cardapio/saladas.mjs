@@ -1,3 +1,4 @@
+import {installEditingLock, saveInitialCycle} from './trava-edicao.mjs?v=1';
 import {analyze, days, diets, generateSalads, readCycle} from './saladas-analise.mjs?v=1';
 import {weeklyTablesToOds} from './ods-daher.mjs?v=saladas-1';
 
@@ -197,9 +198,14 @@ document.querySelector('.mode-switch').addEventListener('click', event => {
   if (button) showMode(button.dataset.mode === 'analysis');
 });
 $('#open-analysis').addEventListener('click', () => showMode(true, true));
-$('#generate').addEventListener('click', () => update(generateSalads(cycle), 'Novo ciclo de saladas gerado.'));
-$('#replace-week').addEventListener('click', () => update(generateSalads(cycle, week), `Semana ${week + 1} atualizada.`));
+$('#generate').addEventListener('click', () => {
+  if (canEdit()) update(generateSalads(cycle), 'Novo ciclo de saladas gerado.');
+});
+$('#replace-week').addEventListener('click', () => {
+  if (canEdit()) update(generateSalads(cycle, week), `Semana ${week + 1} atualizada.`);
+});
 $('#undo').addEventListener('click', () => {
+  if (!canEdit() || !previous) return;
   cycle = previous;
   previous = null;
   refresh('Alteração desfeita.');
@@ -225,7 +231,8 @@ $('#export').addEventListener('click', () => {
   setTimeout(() => URL.revokeObjectURL(url), 3000);
 });
 
-persist();
+const canEdit = installEditingLock();
+saveInitialCycle(storageKey, cycle.map(pair => pair.id));
 renderOverview();
 renderMenu();
 renderAnalysis();

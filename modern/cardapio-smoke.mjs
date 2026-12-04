@@ -1,6 +1,16 @@
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
 
+async function unlockEditing(page) {
+  await page.getByRole('button', {name: 'Desbloquear edição', exact: true}).click();
+  const dialog = page.getByRole('dialog', {name: 'Desbloquear edição'});
+  const confirm = dialog.getByRole('button', {name: 'Confirmar desbloqueio'});
+  assert.equal(await confirm.isEnabled(), false);
+  await dialog.getByLabel('Digite EDITAR para continuar').fill('EDITAR');
+  await confirm.click();
+  await page.getByText('Edição desbloqueada', {exact: true}).waitFor();
+}
+
 export async function verifyMenuPrint(browser) {
   const page = await browser.newPage({viewport: {width: 1040, height: 750}});
   try {
@@ -71,6 +81,7 @@ export async function verifyMenuPrint(browser) {
       await page.emulateMedia({media: 'screen'});
     }
 
+    await unlockEditing(page);
     await page.locator('#menu [data-open-day]').first().click();
     const action = page.getByRole('button', {name: 'Trocar jantar', exact: true});
     await action.waitFor();
@@ -148,6 +159,7 @@ export async function verifyFruitPrint(browser) {
     assert.equal(await page.locator('#fruit-menu tbody td').textContent(), 'Uva Rubi');
     await page.locator('#menu-diet').selectOption('all');
     await page.locator('#menu-day').selectOption('all');
+    await unlockEditing(page);
     await page.evaluate(() => window.scrollTo(0, 650));
     const replace = page.getByRole('button', {name: 'Trocar esta semana'});
     const before = await replace.boundingBox();
@@ -242,6 +254,7 @@ export async function verifySaladMenu(browser) {
     assert.deepEqual(await page.locator('#salad-menu thead th').allTextContents(), ['Dieta', 'Quinta-feira']);
     assert.equal(await page.locator('#salad-menu tbody td').count(), 1);
     await page.locator('[data-week="2"]').click();
+    await unlockEditing(page);
     await page.locator('#replace-week').click();
     await page.getByText('Semana 3 atualizada.').waitFor();
     const changed = await page.evaluate(key => JSON.parse(localStorage.getItem(key)), key);
@@ -358,6 +371,7 @@ export async function verifyAfternoonSnacks(browser) {
     assert.match(await page.locator('#snack-menu tbody td').innerText(), /\S/);
     await page.locator('#menu-diet').selectOption('all');
     await page.locator('#menu-day').selectOption('all');
+    await unlockEditing(page);
     await page.locator('#replace-week').click();
     await page.getByText('Semana 2 atualizada.', {exact: true}).waitFor();
     const changed = await saved();
@@ -441,6 +455,62 @@ export async function verifyAfternoonSnacks(browser) {
     await page.context().setOffline(false);
     assert.deepEqual(errors, []);
     console.log('Lanche da tarde: filtros, preservação das dietas, rotatividade, ODS, PDF e modo offline validados.');
+  } finally {
+    await page.close();
+  }
+}
+
+export async function verifyEditingLock(browser) {
+  const root = 'http://127.0.0.1:4173/cardapio/';
+  const pages = [
+    ['', 'cardapio-snd:ciclo:1'],
+    ['frutas.html', 'cardapio-snd:frutas:1'],
+    ['saladas.html', 'cardapio-snd:saladas:1'],
+    ['lanches.html', 'cardapio-snd:lanche-da-tarde:1'],
+  ];
+  const page = await browser.newPage({viewport: {width: 1000, height: 750}});
+  try {
+    for (const [file, key] of pages) {
+      await page.goto(root + file);
+      await page.getByText('Cardápio bloqueado para edição', {exact: true}).waitFor();
+      const before = await page.evaluate(key => localStorage.getItem(key), key);
+      assert(before, 'Ciclo local preservado');
+      assert.equal(await page.locator('#generate').isVisible(), false);
+      assert.equal(await page.locator('#replace-week').isVisible(), false);
+      assert.equal(await page.locator('#print').isVisible(), true);
+      assert.equal(await page.locator('#export').isVisible(), true);
+      if (!file) {
+        await page.locator('#menu [data-open-day]').first().click();
+        assert.equal(await page.locator('#day-actions [data-replace]').first().isVisible(), false);
+      }
+      await page.evaluate(() => {
+        for (const button of document.querySelectorAll('[data-cardapio-edit]')) button.click();
+      });
+      assert.equal(await page.evaluate(key => localStorage.getItem(key), key), before);
+      if (!file) await page.locator('#day-dialog .close').click();
+
+      await unlockEditing(page);
+      assert.equal(await page.locator('#generate').isVisible(), true);
+      await page.getByRole('button', {name: 'Bloquear edição', exact: true}).click();
+      assert.equal(await page.locator('#generate').isVisible(), false);
+      await unlockEditing(page);
+      await page.reload();
+      await page.getByText('Cardápio bloqueado para edição', {exact: true}).waitFor();
+      assert.equal(await page.evaluate(key => localStorage.getItem(key), key), before);
+    }
+
+    await page.getByRole('button', {name: 'Modo apresentação', exact: true}).click();
+    assert.equal(new URL(page.url()).searchParams.get('consulta'), '1');
+    await page.getByText('Apresentação · Somente consulta', {exact: true}).waitFor();
+    assert.equal(await page.getByRole('button', {name: 'Desbloquear edição', exact: true}).isVisible(), false);
+    await page.getByRole('link', {name: 'Frutas', exact: true}).click();
+    await page.getByText('Apresentação · Somente consulta', {exact: true}).waitFor();
+    assert.equal(new URL(page.url()).searchParams.get('consulta'), '1');
+    assert.equal(await page.locator('#generate').isVisible(), false);
+    await page.locator('[data-week="1"]').click();
+    await page.getByRole('heading', {name: 'Semana 2', exact: true}).waitFor();
+    assert.equal(await page.locator('#print').isVisible(), true);
+    console.log('Edição bloqueada nas quatro abas, ciclos preservados e apresentação sem desbloqueio validadas.');
   } finally {
     await page.close();
   }

@@ -7,6 +7,7 @@
   <meta name="description" content="Planeje quatro semanas de almoço e jantar com as preparações das suas planilhas do SND.">
   <link rel="stylesheet" href="styles-daher.css?v=navegacao-1">
   <link rel="stylesheet" href="saladas.css?v=1">
+  <link rel="stylesheet" href="trava-edicao.css?v=1">
   <title>Gerador de Cardápio • SND</title>
 </head>
 <body>
@@ -24,7 +25,7 @@
         <p>Organize quatro semanas de almoço e jantar com as preparações do SND.</p>
       </div>
       <div class="actions">
-        <button type="button" class="primary" id="generate"><i class="icon refresh" aria-hidden="true"></i> Gerar novo ciclo</button>
+        <button type="button" class="primary" id="generate" data-cardapio-edit><i class="icon refresh" aria-hidden="true"></i> Gerar novo ciclo</button>
         <button type="button" class="secondary" id="export"><i class="icon download" aria-hidden="true"></i> Baixar planilha ODS</button>
       </div>
     </section>
@@ -39,7 +40,7 @@
       <div class="planner-top">
         <nav class="week-tabs" aria-label="Selecionar semana" id="weeks"></nav>
         <div class="planner-tools">
-          <button type="button" class="quiet" id="undo" hidden><i class="icon undo" aria-hidden="true"></i> Desfazer</button>
+          <button type="button" class="quiet" id="undo" data-cardapio-edit hidden><i class="icon undo" aria-hidden="true"></i> Desfazer</button>
           <button type="button" class="quiet" id="print"><i class="icon print" aria-hidden="true"></i> Imprimir</button>
         </div>
       </div>
@@ -120,6 +121,6 @@
     <p id="day-feedback" role="status"></p>
     <div id="day-content"></div>
   </dialog>
-  <script type="module" src="app-daher.mjs?v=navegacao-1"></script>
+  <script type="module" src="app-daher.mjs?v=trava-1"></script>
 </body>
 </html>

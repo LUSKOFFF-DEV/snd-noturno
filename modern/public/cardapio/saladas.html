@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="styles-daher.css?v=navegacao-1">
   <link rel="stylesheet" href="frutas.css?v=3">
   <link rel="stylesheet" href="saladas.css?v=1">
+  <link rel="stylesheet" href="trava-edicao.css?v=1">
   <title>Cardápio de Saladas • SND</title>
 </head>
 <body>
@@ -36,8 +37,8 @@
           <button type="button" data-mode="analysis" aria-controls="analysis" aria-pressed="false">Análise do ciclo</button>
         </nav>
         <div class="fruit-cycle-actions">
-          <button class="secondary" id="undo" type="button" disabled>Desfazer</button>
-          <button class="secondary" id="generate" type="button">Gerar novo ciclo</button>
+          <button class="secondary" id="undo" data-cardapio-edit type="button" disabled>Desfazer</button>
+          <button class="secondary" id="generate" data-cardapio-edit type="button">Gerar novo ciclo</button>
         </div>
       </div>
       <div id="menu-controls">
@@ -48,7 +49,7 @@
             <button type="button" data-week="2">Semana 3</button>
             <button type="button" data-week="3">Semana 4</button>
           </nav>
-          <button class="primary" id="replace-week" type="button"><i class="icon refresh" aria-hidden="true"></i> Trocar esta semana</button>
+          <button class="primary" id="replace-week" data-cardapio-edit type="button"><i class="icon refresh" aria-hidden="true"></i> Trocar esta semana</button>
         </div>
         <div class="fruit-controls salad-filters">
           <label>Dieta
@@ -107,6 +108,6 @@
     <p class="toast" id="salad-status" role="status" hidden></p>
   </main>
   <div id="salad-print"></div>
-  <script type="module" src="saladas.mjs?v=1"></script>
+  <script type="module" src="saladas.mjs?v=trava-1"></script>
 </body>
 </html>

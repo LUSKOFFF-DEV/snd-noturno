@@ -1,3 +1,4 @@
+import {installEditingLock, saveInitialCycle} from './trava-edicao.mjs?v=1';
 import {generate, validate, replaceMeal, days, mealNames, mealFields} from './generator.mjs?v=molhos-1';
 import {menuToOds} from './ods-daher.mjs?v=molhos-1';
 import {normalizeMeal} from './preparacoes.mjs?v=molhos-1';
@@ -112,7 +113,7 @@ function mealDetail(entry, slot, origin = false) {
 
 function replaceButton(slot, style, label) {
   const action = `Trocar ${mealNames[menu[slot].meal].toLowerCase()}`;
-  return `<button class="${style}" type="button" data-replace="${slot}" aria-label="${action}">${icon('refresh')} ${label ?? action}</button>`;
+  return `<button class="${style}" type="button" data-cardapio-edit data-replace="${slot}" aria-label="${action}">${icon('refresh')} ${label ?? action}</button>`;
 }
 
 function mobileMenu(index, meals, openDays) {
@@ -221,10 +222,11 @@ $('#filters').addEventListener('click', event => {
 });
 
 $('#generate').addEventListener('click', () => {
+  if (!canEdit()) return;
   const button = $('#generate');
   button.disabled = true;
   setTimeout(() => {
-    const next = generate();
+    const next = canEdit() ? generate() : null;
     if (next) {
       previous = {menu, week};
       menu = next;
@@ -239,7 +241,7 @@ $('#generate').addEventListener('click', () => {
 });
 
 $('#undo').addEventListener('click', () => {
-  if (!previous) return;
+  if (!canEdit() || !previous) return;
   ({menu, week} = previous);
   previous = null;
   const saved = save();
@@ -259,7 +261,7 @@ $('#menu').addEventListener('click', event => {
 
 document.addEventListener('click', event => {
   const button = event.target.closest('[data-replace]');
-  if (!button) return;
+  if (!button || !canEdit()) return;
   const slot = Number(button.dataset.replace);
   const dialogOpen = $('#day-dialog').open;
   const oldTop = button.getBoundingClientRect().top;
@@ -322,5 +324,6 @@ $('#print').addEventListener('click', () => {
 });
 window.addEventListener('beforeprint', preparePrint);
 
-if (menu) save();
+const canEdit = installEditingLock();
+if (menu) saveInitialCycle(storageKey, menu);
 render();

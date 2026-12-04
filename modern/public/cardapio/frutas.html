@@ -7,6 +7,7 @@
   <meta name="description" content="Planejamento de frutas por semana, refeição e dieta do Serviço de Nutrição e Dietética.">
   <link rel="stylesheet" href="styles-daher.css?v=navegacao-1">
   <link rel="stylesheet" href="frutas.css?v=3">
+  <link rel="stylesheet" href="trava-edicao.css?v=1">
   <title>Cardápio de Frutas • SND</title>
 </head>
 <body>
@@ -35,8 +36,8 @@
           <button type="button" data-mode="analysis" aria-controls="analysis" aria-pressed="false">Análise do ciclo</button>
         </nav>
         <div class="fruit-cycle-actions">
-          <button class="secondary" id="undo" type="button" disabled>Desfazer</button>
-          <button class="secondary" id="generate" type="button">Gerar novo ciclo</button>
+          <button class="secondary" id="undo" data-cardapio-edit type="button" disabled>Desfazer</button>
+          <button class="secondary" id="generate" data-cardapio-edit type="button">Gerar novo ciclo</button>
         </div>
       </div>
       <div id="menu-controls">
@@ -47,7 +48,7 @@
             <button type="button" data-week="2">Semana 3</button>
             <button type="button" data-week="3">Semana 4</button>
           </nav>
-          <button class="primary" id="replace-week" type="button"><i class="icon refresh" aria-hidden="true"></i> Trocar esta semana</button>
+          <button class="primary" id="replace-week" data-cardapio-edit type="button"><i class="icon refresh" aria-hidden="true"></i> Trocar esta semana</button>
         </div>
         <div class="fruit-controls">
           <label>Refeição <select id="menu-meal">
@@ -113,6 +114,6 @@
     <p class="toast" id="fruit-status" role="status" hidden></p>
   </main>
   <div id="fruit-print"></div>
-  <script type="module" src="frutas.mjs?v=5"></script>
+  <script type="module" src="frutas.mjs?v=trava-1"></script>
 </body>
 </html>

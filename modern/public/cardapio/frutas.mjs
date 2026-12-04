@@ -1,3 +1,4 @@
+import {installEditingLock, saveInitialCycle} from './trava-edicao.mjs?v=1';
 import {analyze, createCycle, days, mealNames, menuRows, normal, optionsByWeek, replaceWeek, sameDayMatches} from './frutas-analise.mjs?v=4';
 import {fruitCycleToOds} from './ods-daher.mjs?v=frutas-2';
 
@@ -256,10 +257,14 @@ $('#open-analysis').addEventListener('click', () => showMode('analysis', true));
 for (const id of ['menu-meal', 'menu-diet', 'menu-day']) $(`#${id}`).addEventListener('change', renderMenu);
 for (const id of ['analysis-period', 'analysis-meal', 'analysis-diet', 'analysis-option'])
   $(`#${id}`).addEventListener('change', () => renderAnalysis());
-$('#generate').addEventListener('click', () => updateCycle(createCycle(cycle), 'Novo ciclo de frutas gerado.'));
-$('#replace-week').addEventListener('click', () =>
-  updateCycle(replaceWeek(cycle, activeWeek), `Semana ${activeWeek + 1} atualizada.`));
+$('#generate').addEventListener('click', () => {
+  if (canEdit()) updateCycle(createCycle(cycle), 'Novo ciclo de frutas gerado.');
+});
+$('#replace-week').addEventListener('click', () => {
+  if (canEdit()) updateCycle(replaceWeek(cycle, activeWeek), `Semana ${activeWeek + 1} atualizada.`);
+});
 $('#undo').addEventListener('click', () => {
+  if (!canEdit() || !previous) return;
   cycle = previous;
   previous = null;
   save('Alteração desfeita.');
@@ -285,6 +290,8 @@ $('#export').addEventListener('click', () => {
   setTimeout(() => URL.revokeObjectURL(url), 3000);
 });
 
+const canEdit = installEditingLock();
+saveInitialCycle(storageKey, cycle.map(plan => plan.source));
 renderMenu();
 renderAnalysis();
 renderPrint();
